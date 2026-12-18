@@ -409,8 +409,8 @@
       preencherTags($('agora-meta'), atual);
       $('modo-radio').checked = !!e.radio;
     }
-    $('icone-play').hidden = !!e.playing;
-    $('icone-pausa').hidden = !e.playing;
+    $('icone-play').toggleAttribute('hidden', !!e.playing);
+    $('icone-pausa').toggleAttribute('hidden', !e.playing);
     $('ctl-play').setAttribute('aria-label', e.playing ? 'Pausar' : 'Tocar');
     $('banner-ativar').hidden = !(conectado && atual && e.activated === false);
 

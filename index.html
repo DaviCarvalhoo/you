@@ -8,7 +8,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     [hidden] { display: none !important; }
     :root {
@@ -22,7 +22,6 @@
       --ok: #3ccf8e;
       --alerta: #f2b84b;
       --erro: #ff6b6b;
-      --pixel: VT323, "Share Tech Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -99,401 +98,429 @@
       left: 50%; top: 50%; width: min(720px, 92vw); height: 352px; transform: translate(-50%, -50%);
       background: transparent; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6);
     }
-    /* Modo rádio: mini tela sobre a mesa, sob o rádio */
-    body.modo-radio { --faixa-h: 248px; --player-w: 356px; --player-h: 200px; }
-    body.modo-radio.fonte-spotify { --faixa-h: 200px; --player-w: min(600px, calc(100vw - 48px)); --player-h: 152px; }
+    /* Modo rádio: tela pequena do player oficial, apoiada na areia sob o rádio */
+    body.modo-radio { --faixa-h: 214px; --player-w: 320px; --player-h: 180px; }
+    body.modo-radio.fonte-spotify { --faixa-h: 186px; --player-w: min(520px, calc(100vw - 48px)); --player-h: 152px; }
+    @media (max-height: 620px) {
+      body.modo-radio { --faixa-h: 150px; --player-w: 210px; --player-h: 118px; }
+      body.modo-radio.fonte-spotify { --faixa-h: 186px; --player-h: 152px; }
+    }
     body.modo-radio .player-caixa.ativo {
-      left: 50%; top: auto; bottom: 24px; width: var(--player-w); height: var(--player-h);
+      left: 50%; top: auto; bottom: 22px; width: var(--player-w); height: var(--player-h);
       transform: translateX(-50%); border-radius: 6px; overflow: hidden; background: #000;
     }
     body.modo-radio #sp-caixa.ativo { border-radius: 12px; background: transparent; }
 
-    /* ---------- Modo rádio ---------- */
+    /* ---------- Modo rádio: cenário ---------- */
     .radio-cena {
-      position: fixed; inset: 0; overflow: hidden; z-index: 1;
-      --bw: min(88vw, calc((100vh - var(--faixa-h, 248px) - 14vh) * 1.72));
-      --bh: calc(var(--bw) / 1.72);
-      background: linear-gradient(180deg, #3a1d3f 0%, #7c3150 16%, #c9524a 32%, #ee7d47 46%, #f7a556 56%, #fbc98a 63%, #f3d3a2 66%, #e7bf8c 72%);
+      position: fixed; inset: 0; overflow: hidden; z-index: 1; background: #d8c8ae;
+      --bw: min(92vw, calc((100vh - var(--faixa-h, 214px) - 9vh) * 1.85));
+      --chao: calc(var(--faixa-h, 214px) + 4vh + var(--bw) * .2);
+      --ruido: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
     }
-    .cena-ceu { position: absolute; inset: -8%; filter: blur(26px); }
-    .cena-sol {
-      position: absolute; left: 64%; top: 46%; width: 34vmax; height: 34vmax; transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: radial-gradient(circle, #fff6d8 0 14%, #ffd88a 22%, rgba(255,170,90,.75) 38%, rgba(255,130,70,.25) 58%, transparent 70%);
-    }
-    .cena-nuvem { position: absolute; border-radius: 50%; background: rgba(255, 190, 150, .55); }
-    .cena-nuvem.n1 { left: 8%; top: 22%; width: 38vw; height: 5vh; }
-    .cena-nuvem.n2 { left: 46%; top: 30%; width: 30vw; height: 3.6vh; background: rgba(255, 150, 120, .45); }
-    .cena-nuvem.n3 { left: 70%; top: 16%; width: 26vw; height: 3vh; background: rgba(250, 200, 180, .35); }
-    .cena-morros {
-      position: absolute; left: -5%; right: -5%; top: 50%; height: 16%;
+    .cena-ceu {
+      position: absolute; inset: 0;
       background:
-        radial-gradient(60% 120% at 18% 100%, rgba(120, 52, 58, .85) 0 60%, transparent 61%),
-        radial-gradient(50% 100% at 52% 100%, rgba(150, 66, 62, .7) 0 60%, transparent 61%),
-        radial-gradient(70% 140% at 88% 100%, rgba(110, 46, 56, .8) 0 60%, transparent 61%);
+        radial-gradient(38% 26% at 66% 46%, rgba(255,248,232,.9), rgba(255,244,222,0) 70%),
+        radial-gradient(60% 14% at 24% 22%, rgba(146,136,126,.42), transparent 70%),
+        radial-gradient(46% 10% at 78% 14%, rgba(150,140,130,.35), transparent 70%),
+        radial-gradient(70% 12% at 50% 34%, rgba(170,156,140,.3), transparent 70%),
+        linear-gradient(180deg, #a19d97 0%, #bbb4aa 22%, #d4c9b7 42%, #e6d7bd 56%, #ead6b6 66%);
     }
-    .cena-bokeh { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,236,200,.55), rgba(255,200,140,0) 70%); }
-    .cena-bokeh.b1 { left: 12%; top: 48%; width: 9vmax; height: 9vmax; }
-    .cena-bokeh.b2 { left: 82%; top: 40%; width: 7vmax; height: 7vmax; }
-    .cena-bokeh.b3 { left: 30%; top: 36%; width: 5vmax; height: 5vmax; opacity: .7; }
-
-    /* Superfície onde o rádio está apoiado */
-    .cena-mesa {
-      position: absolute; left: 0; right: 0; bottom: 0;
-      height: calc(var(--faixa-h, 248px) + 6vh + var(--bh) * .3);
+    .cena-longe { position: absolute; left: -4%; right: -4%; top: 0; bottom: calc(var(--chao) - 1.5vh); filter: blur(9px); }
+    .cena-rocha {
+      position: absolute; bottom: 0;
       background:
-        linear-gradient(180deg, rgba(255,236,205,.55) 0, rgba(255,236,205,0) 3px),
-        linear-gradient(180deg, rgba(255,230,190,.25) 0, rgba(0,0,0,0) 30%),
-        repeating-linear-gradient(90deg, rgba(90,45,20,.05) 0 2px, rgba(255,255,255,.03) 2px 7px, rgba(90,45,20,.04) 7px 11px),
-        linear-gradient(180deg, #c98d5b 0%, #a96d43 40%, #7e4a2c 100%);
-      box-shadow: 0 -1px 0 rgba(255,240,210,.6);
+        radial-gradient(55% 40% at 40% 30%, rgba(190,150,110,.55), transparent 70%),
+        linear-gradient(180deg, #8f6c4e, #6e5039 60%, #5a412f);
     }
-    .cena-mesa::after {
-      content: ""; position: absolute; inset: 0;
-      background: radial-gradient(70% 90% at 62% 0%, rgba(255,210,150,.35), transparent 70%);
+    .cena-rocha.r1 { left: -2%; width: 26%; height: 62%; border-radius: 46% 60% 0 0 / 70% 80% 0 0; }
+    .cena-rocha.r2 { left: 14%; width: 16%; height: 34%; border-radius: 60% 50% 0 0 / 90% 80% 0 0; opacity: .85; }
+    .cena-rocha.r3 { right: 2%; width: 13%; height: 13%; border-radius: 40% 40% 8% 8% / 70% 70% 10% 10%;
+      background: linear-gradient(180deg, #a9875f, #7d5f42); }
+    .cena-rocha.r4 { right: 11%; width: 9%; height: 8%; border-radius: 40% 40% 8% 8% / 70% 70% 10% 10%;
+      background: linear-gradient(180deg, #b39270, #87674a); opacity: .9; }
+    .cena-duna {
+      position: absolute; left: 20%; right: 18%; bottom: 0; height: 9%;
+      background: radial-gradient(60% 100% at 50% 100%, #c9ab84 0 55%, transparent 72%); opacity: .8;
+    }
+    .cena-chao {
+      position: absolute; left: 0; right: 0; bottom: 0; height: var(--chao);
+      background:
+        linear-gradient(180deg, rgba(232,214,186,.95) 0, rgba(232,214,186,0) 16%),
+        radial-gradient(70% 40% at 55% 8%, rgba(255,236,206,.35), transparent 70%),
+        repeating-linear-gradient(178deg, rgba(110,78,46,.07) 0 2px, rgba(255,240,215,.05) 2px 5px, transparent 5px 17px),
+        linear-gradient(180deg, #d8bf99 0%, #c7a67d 26%, #b48f66 62%, #9a764f 100%);
+    }
+    .cena-chao::after { /* primeiro plano mais escuro e fora de foco */
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%;
+      background: linear-gradient(180deg, transparent, rgba(80,54,30,.28));
+    }
+    .cena-grao {
+      position: absolute; inset: 0; pointer-events: none; opacity: .16; mix-blend-mode: overlay;
+      background-image: var(--ruido); background-size: 220px 220px;
     }
     .cena-vinheta {
       position: absolute; inset: 0; pointer-events: none;
-      background: radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(40, 12, 4, .55) 100%);
+      background: radial-gradient(130% 100% at 50% 42%, transparent 58%, rgba(60, 36, 16, .42) 100%);
     }
 
     .radio-palco {
-      position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--faixa-h, 248px) + 6vh);
+      position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--faixa-h, 214px) + 4vh);
       display: flex; align-items: flex-end; justify-content: center;
     }
 
-    /* O boombox: tudo dimensionado em cqw (largura do próprio rádio) */
+    /* ---------- O boombox: tudo em cqw (largura do próprio rádio) ---------- */
     .boombox {
-      position: relative; width: var(--bw); aspect-ratio: 1.72; container-type: inline-size;
-      --pulso: 0; --vu-e: -48deg; --vu-d: -48deg; --progresso: 0;
-      font-family: Inter, system-ui, sans-serif;
+      position: relative; width: var(--bw); aspect-ratio: 100 / 54; container-type: inline-size;
+      --pulso: 0; --progresso: 0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
     .sombra {
-      position: absolute; left: 3%; right: 3%; bottom: -3.4cqw; height: 6cqw; border-radius: 50%;
-      background: radial-gradient(closest-side, rgba(40,14,4,.75), rgba(40,14,4,.35) 55%, transparent);
-      filter: blur(.8cqw);
+      position: absolute; left: -2%; right: -2%; bottom: -2.6cqw; height: 6cqw; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(58,38,18,.55), rgba(58,38,18,.25) 60%, transparent);
+      filter: blur(.9cqw);
     }
+    .sombra-contato {
+      position: absolute; left: 3%; right: 3%; bottom: -.5cqw; height: 1.6cqw; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(30,18,8,.75), rgba(30,18,8,0));
+      filter: blur(.3cqw);
+    }
+    .pe {
+      position: absolute; bottom: 0; width: 9cqw; height: 1.4cqw; border-radius: 0 0 .6cqw .6cqw;
+      background: linear-gradient(180deg, #2a2b2e, #0d0e0f);
+    }
+    .pe.e { left: 6cqw; } .pe.d { right: 6cqw; }
 
-    /* Alça e antena */
-    .alca { position: absolute; left: 17%; right: 17%; top: 2.4cqw; height: 13.5cqw; }
-    .alca-barra {
-      position: absolute; left: 0; right: 0; top: 0; height: 4.2cqw; border-radius: 2.1cqw;
-      background: linear-gradient(180deg, #fdfdfd 0%, #d7dbe0 22%, #8b9199 52%, #c5cad0 70%, #f2f4f6 86%, #9097a0 100%);
-      box-shadow: 0 .5cqw .9cqw rgba(50,20,5,.4), inset 0 -.2cqw .2cqw rgba(0,0,0,.2);
-    }
-    .alca-pega {
-      position: absolute; left: 22%; right: 22%; top: -.35cqw; height: 4.9cqw; border-radius: 2.4cqw;
+    /* Alça tubular */
+    .alca { position: absolute; left: 0; top: 0; width: 100cqw; height: 9.5cqw; overflow: visible; }
+    .alca-suporte {
+      position: absolute; top: 7.4cqw; width: 5.2cqw; height: 2cqw; border-radius: .7cqw .7cqw 0 0;
       background:
-        repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 .25cqw, rgba(0,0,0,.25) .25cqw .7cqw),
-        linear-gradient(180deg, #4a4d52 0%, #1d1f22 45%, #0e0f11 70%, #34373b 100%);
-      box-shadow: inset 0 .15cqw .2cqw rgba(255,255,255,.18), 0 .3cqw .6cqw rgba(0,0,0,.4);
+        linear-gradient(180deg, rgba(255,255,255,.7) 0, rgba(255,255,255,0) .35cqw),
+        linear-gradient(90deg, #7c828a, #e7eaed 30%, #c3c8cd 55%, #6f757d);
+      box-shadow: 0 .15cqw .2cqw rgba(0,0,0,.3);
     }
-    .alca-pe {
-      position: absolute; top: 1.6cqw; bottom: 0; width: 4.4cqw; border-radius: 1.2cqw 1.2cqw 0 0;
-      background: linear-gradient(90deg, #8d939b 0%, #eef0f2 35%, #c3c8ce 55%, #7b818a 100%);
-      box-shadow: inset 0 -.6cqw .6cqw rgba(0,0,0,.25);
-    }
-    .alca-pe.e { left: 1.2cqw; }
-    .alca-pe.d { right: 1.2cqw; }
-    .alca-pe::after {
-      content: ""; position: absolute; left: 50%; top: 2.2cqw; width: 1.5cqw; height: 1.5cqw; transform: translateX(-50%);
-      border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #9aa0a8 60%, #5d636b);
-      box-shadow: 0 .1cqw .2cqw rgba(0,0,0,.5);
-    }
+    .alca-suporte.e { left: 11.4cqw; } .alca-suporte.d { right: 11.4cqw; }
+
+    /* Antena telescópica */
     .antena {
-      position: absolute; right: 6.5%; top: 12.6cqw; width: 1.1cqw; height: 0;
-      transform-origin: 50% 0; transform: rotate(-140deg);
+      position: absolute; left: 66cqw; top: 8.6cqw; width: 34cqw; height: 0;
+      transform-origin: 0 50%; transform: rotate(-15deg);
     }
     .antena-seg {
-      position: absolute; left: 50%; transform: translateX(-50%); border-radius: .3cqw;
-      background: linear-gradient(90deg, #7d838b, #ffffff 40%, #b9bec4 60%, #6c727a);
+      position: absolute; top: 0; transform: translateY(-50%); border-radius: .3cqw;
+      background: linear-gradient(180deg, #5c6269 0%, #f7f8f9 32%, #c4c9ce 55%, #81878e 78%, #4f545a 100%);
+      box-shadow: 0 .25cqw .35cqw rgba(0,0,0,.25);
     }
-    .antena-seg.s1 { top: 0; width: 1.1cqw; height: 8cqw; }
-    .antena-seg.s2 { top: 7.7cqw; width: .8cqw; height: 7.4cqw; }
-    .antena-seg.s3 { top: 14.8cqw; width: .55cqw; height: 6.4cqw; }
+    .antena-seg.s1 { left: 1cqw; width: 12cqw; height: .95cqw; }
+    .antena-seg.s2 { left: 12.6cqw; width: 11cqw; height: .7cqw; }
+    .antena-seg.s3 { left: 23.2cqw; width: 10cqw; height: .48cqw; }
+    .antena-seg.s2::before, .antena-seg.s3::before { /* anel de encaixe */
+      content: ""; position: absolute; left: -.3cqw; top: -.12cqw; bottom: -.12cqw; width: .6cqw; border-radius: .15cqw;
+      background: linear-gradient(180deg, #6a7077, #fff 35%, #8d939a);
+    }
     .antena-ponta {
-      position: absolute; left: 50%; top: 20.6cqw; width: 1.4cqw; height: 1.4cqw; transform: translateX(-50%);
-      border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #a8aeb5 55%, #5b6168);
+      position: absolute; left: 32.9cqw; top: 0; width: 1.15cqw; height: 1.15cqw; transform: translateY(-50%);
+      border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b5bac0 45%, #5d636a);
     }
     .antena-base {
-      position: absolute; right: 5.6%; top: 11.3cqw; width: 3cqw; height: 2.6cqw; border-radius: .8cqw .8cqw .3cqw .3cqw;
-      background: linear-gradient(90deg, #6f757d, #e9ecef 45%, #8d939b);
+      position: absolute; left: 64.6cqw; top: 7.6cqw; width: 3.2cqw; height: 1.8cqw; border-radius: .8cqw .8cqw .2cqw .2cqw;
+      background: linear-gradient(90deg, #686e76, #eef0f2 40%, #a5abb1 70%, #5f656c);
+      box-shadow: 0 .15cqw .2cqw rgba(0,0,0,.3);
     }
+
+    /* Teclas do deck, no tampo */
+    .teclas {
+      position: absolute; left: 19cqw; top: 7.5cqw; width: 22cqw; height: 2.1cqw;
+      display: flex; gap: .25cqw; padding: 0 .3cqw;
+      background: linear-gradient(180deg, #1a1b1d, #2b2c2f); border-radius: .3cqw .3cqw 0 0;
+    }
+    .tecla {
+      position: relative; flex: 1; margin-top: .1cqw; border-radius: .2cqw .2cqw 0 0;
+      background:
+        linear-gradient(180deg, #f2f4f6 0%, #d3d7db 35%, #aab0b6 100%);
+      box-shadow: inset 0 .08cqw 0 #fff, inset 0 -.25cqw .2cqw rgba(0,0,0,.25);
+      display: grid; place-items: center; color: #34383d; transition: transform .12s, filter .12s;
+    }
+    .tecla svg { width: .95cqw; height: .95cqw; margin-top: .25cqw; }
+    .tecla.rec { color: #9c2a20; }
+    .tecla.apertada { transform: translateY(.55cqw); filter: brightness(.86); }
 
     /* Corpo */
     .corpo {
-      position: absolute; left: 0; right: 0; bottom: 0; height: 45.4cqw; border-radius: 3.2cqw;
-      display: grid; grid-template-columns: 1fr 31cqw 1fr; grid-template-rows: 11cqw 1fr;
-      gap: 1.4cqw; padding: 2.2cqw 2.4cqw 2.6cqw;
+      position: absolute; left: 0; right: 0; bottom: 1cqw; height: 44cqw; border-radius: 2.2cqw 2.2cqw 1.6cqw 1.6cqw;
       background:
-        linear-gradient(180deg, rgba(255,255,255,.65) 0, rgba(255,255,255,0) 7%, rgba(0,0,0,0) 90%, rgba(0,0,0,.28) 100%),
-        linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(255,250,240,.35) 46%, rgba(255,255,255,0) 62%),
-        repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, rgba(0,0,0,.04) 1px 3px),
-        linear-gradient(180deg, #eceef1 0%, #cdd1d6 32%, #b4b9bf 58%, #d2d5d9 84%, #9da2a9 100%);
+        linear-gradient(180deg, rgba(255,255,255,.6) 0, rgba(255,255,255,0) 1.1cqw),
+        linear-gradient(0deg, rgba(0,0,0,.32) 0, rgba(0,0,0,0) 1.3cqw),
+        linear-gradient(90deg, rgba(0,0,0,.16) 0, rgba(0,0,0,0) 1.4cqw, rgba(0,0,0,0) calc(100% - 1.4cqw), rgba(0,0,0,.2) 100%),
+        linear-gradient(104deg, rgba(255,255,255,0) 14%, rgba(255,255,255,.26) 30%, rgba(255,255,255,0) 44%, rgba(255,255,255,.12) 66%, rgba(255,255,255,0) 82%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.035) 1px 2px, rgba(255,255,255,0) 2px 4px),
+        linear-gradient(180deg, #d9dcdf 0%, #c3c7cb 36%, #b1b5ba 72%, #a2a6ac 100%);
       box-shadow:
-        inset 0 .3cqw 0 rgba(255,255,255,.95), inset 0 -.45cqw 0 rgba(0,0,0,.28),
-        inset .3cqw 0 0 rgba(255,255,255,.45), inset -.3cqw 0 0 rgba(0,0,0,.16),
-        0 .5cqw .8cqw rgba(0,0,0,.35), 0 2.4cqw 4cqw rgba(70, 25, 5, .45);
+        inset 0 .16cqw 0 rgba(255,255,255,.95), inset 0 -.22cqw 0 rgba(0,0,0,.35),
+        inset .16cqw 0 0 rgba(255,255,255,.5), inset -.16cqw 0 0 rgba(0,0,0,.22),
+        0 .35cqw .5cqw rgba(0,0,0,.3);
     }
-    .corpo::before { /* filete cromado separando o topo */
-      content: ""; position: absolute; left: 2.4cqw; right: 2.4cqw; top: 14cqw; height: .35cqw; border-radius: .2cqw;
-      background: linear-gradient(180deg, #fff, #8e949c);
-      box-shadow: 0 .1cqw .1cqw rgba(0,0,0,.25);
+    .corpo::after { /* chanfro da frente */
+      content: ""; position: absolute; inset: .7cqw; border-radius: 1.6cqw 1.6cqw 1.1cqw 1.1cqw; pointer-events: none;
+      box-shadow: inset 0 0 0 .1cqw rgba(60,64,70,.28), 0 0 0 .1cqw rgba(255,255,255,.55);
+    }
+    .corpo::before { /* escovado fino (fica atrás das peças) */
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      opacity: .32; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='300'><filter id='e'><feTurbulence type='fractalNoise' baseFrequency='.002 .9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23e)'/></svg>");
+      background-size: 600px 300px;
     }
     .parafuso {
-      position: absolute; width: 1.3cqw; height: 1.3cqw; border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #ffffff, #b0b6bd 45%, #6b7179 80%);
-      box-shadow: inset 0 0 0 .12cqw rgba(0,0,0,.25), 0 .08cqw .1cqw rgba(255,255,255,.8);
+      position: absolute; width: .9cqw; height: .9cqw; border-radius: 50%; z-index: 1;
+      background: radial-gradient(circle at 35% 30%, #fbfbfb, #a9afb5 50%, #686e75 85%);
+      box-shadow: inset 0 0 0 .08cqw rgba(0,0,0,.25), 0 .06cqw .06cqw rgba(255,255,255,.8);
     }
     .parafuso::after {
-      content: ""; position: absolute; left: 15%; right: 15%; top: 50%; height: .2cqw; margin-top: -.1cqw;
-      background: rgba(40,44,50,.7); transform: rotate(var(--giro, 35deg)); border-radius: .1cqw;
+      content: ""; position: absolute; left: 18%; right: 18%; top: 50%; height: .14cqw; margin-top: -.07cqw;
+      background: rgba(40,44,50,.65); transform: rotate(var(--giro, 35deg));
     }
-    .parafuso.p1 { left: .9cqw; top: .9cqw; --giro: 30deg; }
-    .parafuso.p2 { right: .9cqw; top: .9cqw; --giro: -60deg; }
-    .parafuso.p3 { left: .9cqw; bottom: .9cqw; --giro: 75deg; }
-    .parafuso.p4 { right: .9cqw; bottom: .9cqw; --giro: 10deg; }
+    .parafuso.p1 { left: 1.2cqw; top: 1.2cqw; --giro: 30deg; }
+    .parafuso.p2 { right: 1.2cqw; top: 1.2cqw; --giro: -60deg; }
+    .parafuso.p3 { left: 1.2cqw; bottom: 1.2cqw; --giro: 75deg; }
+    .parafuso.p4 { right: 1.2cqw; bottom: 1.2cqw; --giro: 10deg; }
 
-    /* Faixa de cima: VU, botões, dial */
-    .topo { grid-column: 1 / -1; display: flex; gap: 1.4cqw; align-items: stretch; }
-    .vu {
-      position: relative; flex: 0 0 13cqw; border-radius: 1cqw; overflow: hidden;
-      background: radial-gradient(120% 100% at 50% 110%, #fff3c9 0%, #f6d98f 55%, #d9a957 100%);
-      box-shadow: inset 0 0 0 .3cqw #2b2d31, inset 0 0 0 .5cqw #9da3aa, inset 0 .9cqw 1.4cqw rgba(0,0,0,.35);
+    /* Faixa superior: tweeters e dial */
+    .tweeter {
+      position: absolute; top: 1.7cqw; width: 8.2cqw; height: 8.2cqw; border-radius: 50%;
+      background:
+        radial-gradient(circle, transparent 0 60%, rgba(0,0,0,.18) 61% 62%, transparent 63%),
+        linear-gradient(150deg, #fbfcfc 0%, #a1a7ae 42%, #e4e7ea 68%, #737980 100%);
+      box-shadow: 0 .2cqw .3cqw rgba(0,0,0,.35), inset 0 0 0 .08cqw rgba(255,255,255,.8);
     }
-    .vu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .vu-agulha {
-      position: absolute; left: 50%; bottom: 1.1cqw; width: .25cqw; height: 7.6cqw; margin-left: -.125cqw;
-      background: linear-gradient(180deg, #c8231b, #2a1410); border-radius: .2cqw;
-      transform-origin: 50% 100%; transform: rotate(var(--vu-e)); transition: transform .08s linear;
+    .tweeter.e { left: 2.6cqw; } .tweeter.d { right: 2.6cqw; }
+    .tweeter-grade {
+      position: absolute; inset: 1.3cqw; border-radius: 50%; overflow: hidden;
+      background: radial-gradient(circle, #5a5c61 0 14%, #1e1f22 16% 30%, #2b2c30 60%, #121315);
+      box-shadow: 0 0 0 .18cqw #1a1b1d, 0 0 0 .32cqw rgba(255,255,255,.55);
+      transform: scale(calc(1 + var(--pulso) * .02));
     }
-    .vu.d .vu-agulha { transform: rotate(var(--vu-d)); }
-    .vu::after { /* vidro */
+    .tweeter-grade::after {
       content: ""; position: absolute; inset: 0;
-      background: linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 38%);
+      background:
+        radial-gradient(circle at 32% 26%, rgba(255,255,255,.2), transparent 45%),
+        radial-gradient(circle, transparent 0 .11cqw, rgba(16,17,19,.94) .14cqw) 0 0 / .36cqw .36cqw;
+      box-shadow: inset 0 .3cqw .5cqw rgba(0,0,0,.7);
     }
-    .vu-eixo {
-      position: absolute; left: 50%; bottom: .6cqw; width: 1.4cqw; height: 1.4cqw; margin-left: -.7cqw; border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #666, #111);
+
+    .dial-faixa {
+      position: absolute; left: 12.6cqw; right: 12.6cqw; top: 1.9cqw; height: 7.6cqw; border-radius: .7cqw;
+      display: grid; grid-template-columns: 1fr 7.4cqw 1fr; gap: .9cqw; padding: .7cqw;
+      background: linear-gradient(180deg, #9ca1a7, #c9cdd1 18%, #b9bdc2 80%, #8d9298);
+      box-shadow: inset 0 .14cqw .2cqw rgba(0,0,0,.35), inset 0 -.1cqw 0 rgba(255,255,255,.6), 0 .1cqw 0 rgba(255,255,255,.7);
     }
-    .knobs { display: flex; gap: 1.2cqw; align-items: center; }
-    .knob { display: flex; flex-direction: column; align-items: center; gap: .55cqw; }
-    .knob-giro {
-      position: relative; width: 6cqw; height: 6cqw; border-radius: 50%;
-      background: repeating-conic-gradient(from 0deg, #2b2e33 0 5deg, #50555c 5deg 10deg);
-      box-shadow: 0 .4cqw .6cqw rgba(0,0,0,.45), inset 0 0 0 .15cqw rgba(0,0,0,.5);
-      transform: rotate(var(--ang, 0deg));
+    .dial-janela {
+      position: relative; border-radius: .35cqw; overflow: hidden;
+      background: linear-gradient(180deg, #08090a, #141517 55%, #0b0c0d);
+      box-shadow: inset 0 .25cqw .4cqw rgba(0,0,0,.9), 0 0 0 .1cqw #2a2c2f;
     }
-    .knob-giro::before {
-      content: ""; position: absolute; inset: .8cqw; border-radius: 50%;
-      background: radial-gradient(circle at 38% 30%, #ffffff 0%, #d6dadf 25%, #8f959d 70%, #6a7078 100%);
-      box-shadow: inset 0 -.2cqw .3cqw rgba(0,0,0,.3);
+    .dial-janela::before { /* luz de fundo morna quando ligado */
+      content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .8s;
+      background: radial-gradient(70% 90% at 50% 55%, rgba(255,196,120,.16), transparent 75%);
     }
-    .knob-giro::after {
-      content: ""; position: absolute; left: 50%; top: 1cqw; width: .35cqw; height: 1.6cqw; margin-left: -.175cqw;
-      background: #c8231b; border-radius: .2cqw;
-    }
-    .rotulo {
-      font-size: .95cqw; font-weight: 700; letter-spacing: .14em; color: #3d4248; text-transform: uppercase;
-      text-shadow: 0 .06cqw 0 rgba(255,255,255,.7); white-space: nowrap;
-    }
-    .dial {
-      position: relative; flex: 1; border-radius: 1cqw; overflow: hidden;
-      background: linear-gradient(180deg, #0f1012 0%, #1c1d20 100%);
-      box-shadow: inset 0 0 0 .3cqw #2a2c30, inset 0 0 0 .55cqw #a3a9b0, inset 0 1cqw 1.6cqw rgba(0,0,0,.6);
-    }
-    .dial svg { position: absolute; inset: .55cqw; width: calc(100% - 1.1cqw); height: calc(100% - 1.1cqw); }
-    .dial-luz {
-      position: absolute; inset: .55cqw; opacity: .25; transition: opacity .6s;
-      background: radial-gradient(60% 120% at 50% 50%, rgba(255,170,60,.35), transparent 70%);
-    }
-    .boombox.tocando .dial-luz { opacity: 1; }
+    .boombox.ligado .dial-janela::before { opacity: 1; }
+    .dial-janela svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     .dial-ponteiro {
-      position: absolute; top: 1cqw; bottom: 1cqw; width: .3cqw; margin-left: -.15cqw;
-      left: calc(9% + var(--progresso) * 82%);
-      background: #ff3b2b; box-shadow: 0 0 .8cqw rgba(255,70,40,.9); border-radius: .15cqw;
-      transition: left .3s linear;
+      position: absolute; top: 14%; bottom: 14%; width: .2cqw; margin-left: -.1cqw;
+      left: calc(9% + var(--progresso) * 84%);
+      background: #e2452c; border-radius: .1cqw; transition: left .3s linear, box-shadow .6s;
     }
-    .dial::after {
-      content: ""; position: absolute; inset: 0;
-      background: linear-gradient(170deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 35%);
+    .boombox.tocando .dial-ponteiro { box-shadow: 0 0 .5cqw rgba(255,96,60,.85), 0 0 1.2cqw rgba(255,120,70,.35); }
+    .dial-janela::after { /* vidro */
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(176deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 38%, rgba(255,255,255,0) 40%);
     }
-    .leds { display: flex; flex-direction: column; justify-content: center; gap: 1cqw; }
-    .led-linha { display: flex; align-items: center; gap: .6cqw; }
-    .led {
-      width: 1cqw; height: 1cqw; border-radius: 50%; flex: none;
-      background: radial-gradient(circle at 35% 30%, #6b2a22, #2a0d09);
-      box-shadow: inset 0 0 0 .1cqw rgba(0,0,0,.5);
+    .ponte { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: .4cqw; padding: .2cqw 0; }
+    .botao {
+      border-radius: .2cqw;
+      background: linear-gradient(180deg, #3b3d41, #151618 70%, #222326);
+      box-shadow: 0 .14cqw .14cqw rgba(0,0,0,.45), inset 0 .07cqw 0 rgba(255,255,255,.22);
     }
-    .led.verde { background: radial-gradient(circle at 35% 30%, #2d5b33, #0e2311); }
-    .boombox.ligado .led.power { background: radial-gradient(circle at 35% 30%, #c8ffcf, #2fd157 60%, #11752b); box-shadow: 0 0 .9cqw #36e065; }
-    .boombox.tocando .led.st { background: radial-gradient(circle at 35% 30%, #ffd2c8, #ff4a2e 60%, #9a1a0b); box-shadow: 0 0 .9cqw #ff5536; }
-    .boombox.pico .led.pk { background: radial-gradient(circle at 35% 30%, #fff1c4, #ffb627 60%, #a86a00); box-shadow: 0 0 .9cqw #ffc23a; }
+    .botao.claro { background: linear-gradient(180deg, #f5f6f7, #b9bec3 70%, #9aa0a6); box-shadow: 0 .14cqw .14cqw rgba(0,0,0,.35), inset 0 .07cqw 0 #fff; }
 
     /* Alto-falantes */
-    .falante {
-      position: relative; align-self: center; justify-self: center; height: 100%; aspect-ratio: 1; border-radius: 50%;
-      padding: 1.5cqw;
-      background: conic-gradient(from 200deg, #f9fafb, #8a9099 12%, #eef0f2 25%, #6e747c 38%, #f4f5f6 52%, #9198a1 66%, #e7e9ec 80%, #7a8089 92%, #f9fafb);
-      box-shadow: 0 .5cqw .9cqw rgba(0,0,0,.4), inset 0 0 0 .2cqw rgba(255,255,255,.6), inset 0 -.3cqw .5cqw rgba(0,0,0,.3);
+    .baia {
+      position: absolute; top: 11.4cqw; bottom: 1.5cqw; width: 34cqw; border-radius: 1.6cqw;
+      background: linear-gradient(180deg, rgba(0,0,0,.06), rgba(255,255,255,.04));
+      box-shadow: inset 0 .2cqw .3cqw rgba(0,0,0,.22), inset 0 -.12cqw 0 rgba(255,255,255,.55);
     }
-    .falante::before { /* anel interno escuro */
-      content: ""; position: absolute; inset: 1.2cqw; border-radius: 50%;
-      box-shadow: inset 0 0 0 .35cqw #1a1b1e, inset 0 .4cqw .6cqw rgba(0,0,0,.6);
-      z-index: 2; pointer-events: none;
+    .baia.e { left: 1.5cqw; } .baia.d { right: 1.5cqw; }
+    .falante {
+      position: absolute; left: 50%; top: 50%; width: 30cqw; height: 30cqw; margin: -15cqw 0 0 -15cqw; border-radius: 50%;
+      background:
+        conic-gradient(from 200deg, rgba(255,255,255,.35), rgba(0,0,0,.1) 15%, rgba(255,255,255,.3) 32%, rgba(0,0,0,.14) 52%, rgba(255,255,255,.28) 70%, rgba(0,0,0,.1) 86%, rgba(255,255,255,.35)),
+        linear-gradient(155deg, #fdfdfd 0%, #bfc4c9 30%, #8a9097 52%, #d7dade 72%, #6a7077 100%);
+      box-shadow: 0 .35cqw .6cqw rgba(0,0,0,.4), inset 0 0 0 .08cqw rgba(255,255,255,.9), inset 0 -.2cqw .3cqw rgba(0,0,0,.25);
+    }
+    .falante::before { /* sulco no cromado */
+      content: ""; position: absolute; inset: 1.25cqw; border-radius: 50%;
+      box-shadow: inset 0 0 0 .1cqw rgba(30,32,36,.4), 0 0 0 .08cqw rgba(255,255,255,.75);
     }
     .grade {
-      position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #0a0a0b;
+      position: absolute; inset: 2.7cqw; border-radius: 50%; overflow: hidden; background: #070708;
+      box-shadow: 0 0 0 .25cqw #17181a, 0 0 0 .4cqw rgba(255,255,255,.5);
     }
     .cone {
       position: absolute; inset: 0; border-radius: 50%;
-      transform: scale(calc(1 + var(--pulso) * .06));
+      transform: scale(calc(1 + var(--pulso) * .035));
       background:
-        radial-gradient(circle, #8d8f94 0 9%, #2b2c30 10.5% 12%, transparent 13%),
-        radial-gradient(circle, rgba(255,255,255,calc(.08 + var(--pulso) * .22)) 14%, transparent 42%),
-        repeating-radial-gradient(circle, #232427 0 2.2%, #313236 2.2% 4.4%),
-        radial-gradient(circle, #3a3b40, #151618 75%);
+        radial-gradient(circle, #6f7176 0 8%, #2a2b2f 9% 10%, transparent 11%),
+        radial-gradient(circle at 42% 38%, rgba(255,255,255,calc(.09 + var(--pulso) * .16)), transparent 48%),
+        repeating-radial-gradient(circle, rgba(255,255,255,.035) 0 1.6%, rgba(0,0,0,.09) 1.6% 3.2%),
+        radial-gradient(circle, #48494e 0%, #26272b 42%, #151618 70%, #34353a 82%, #0b0b0c 88%);
     }
-    .grade::after { /* chapa perfurada: furos transparentes mostram o cone */
+    .grade::after { /* chapa perfurada fina */
       content: ""; position: absolute; inset: 0; border-radius: 50%;
       background:
-        radial-gradient(circle at 30% 25%, rgba(255,255,255,.14), transparent 45%),
-        radial-gradient(circle, transparent 0 .24cqw, #26282c .3cqw) 0 0 / .78cqw .78cqw;
-      box-shadow: inset 0 .6cqw 1.2cqw rgba(0,0,0,.75), inset 0 -.2cqw .4cqw rgba(255,255,255,.08);
-    }
-    .falante-selo {
-      position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 3;
-      padding: .25cqw .8cqw; border-radius: .3cqw;
-      background: linear-gradient(180deg, #f5f6f7, #a8aeb5); box-shadow: 0 .1cqw .2cqw rgba(0,0,0,.5);
-      font-size: .8cqw; font-weight: 800; letter-spacing: .2em; color: #2c3035;
+        radial-gradient(circle at 30% 24%, rgba(255,255,255,.14), transparent 42%),
+        radial-gradient(circle, transparent 0 .13cqw, rgba(18,19,21,.93) .17cqw) 0 0 / .44cqw .44cqw;
+      box-shadow: inset 0 .7cqw 1.2cqw rgba(0,0,0,.8), inset 0 -.2cqw .4cqw rgba(255,255,255,.06);
     }
 
-    /* Coluna central */
-    .centro { display: grid; grid-template-rows: 7.8cqw 1fr 4.6cqw; gap: 1cqw; min-height: 0; }
-    .lcd {
-      position: relative; border-radius: .8cqw; overflow: hidden; padding: .7cqw 1.2cqw;
-      background: linear-gradient(180deg, #06100f, #0b1817);
-      box-shadow: inset 0 0 0 .3cqw #2a2c30, inset 0 0 0 .5cqw #a3a9b0, inset 0 .6cqw 1.2cqw rgba(0,0,0,.8);
-      font-family: var(--pixel); color: #7ff7e3; text-shadow: 0 0 .6cqw rgba(90,255,225,.65);
-      display: flex; flex-direction: column; justify-content: space-between;
-    }
-    .lcd::after {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: repeating-linear-gradient(180deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px),
-                  linear-gradient(170deg, rgba(255,255,255,.1), transparent 40%);
-    }
-    .lcd-topo, .lcd-tempo { display: flex; justify-content: space-between; font-size: 1.55cqw; line-height: 1; opacity: .85; }
-    .lcd-topo .apagado { opacity: .2; }
-    .lcd-letreiro { overflow: hidden; white-space: nowrap; font-size: 3cqw; line-height: 1.05; }
-    .lcd-letreiro span { display: inline-block; padding-right: 0; }
-    .lcd-letreiro.rolando span { animation: letreiro var(--dur-letreiro, 16s) linear infinite; }
-    .boombox:not(.tocando) .lcd-letreiro span { animation-play-state: paused; }
-    @keyframes letreiro { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-
+    /* Coluna central: deck e painel */
     .deck {
-      position: relative; border-radius: 1cqw; padding: 1cqw;
-      background: linear-gradient(180deg, #1b1c1f, #0d0e10);
-      box-shadow: inset 0 0 0 .3cqw #2a2c30, inset 0 0 0 .55cqw #b0b6bd, inset 0 .8cqw 1.4cqw rgba(0,0,0,.7);
-      display: grid; place-items: center;
+      position: absolute; left: 39.3cqw; right: 39.3cqw; top: 11.6cqw; height: 18.6cqw; border-radius: .9cqw; padding: .8cqw;
+      background: linear-gradient(180deg, #eef0f2, #b6bbc0 50%, #9ca1a7);
+      box-shadow: 0 .15cqw .25cqw rgba(0,0,0,.35), inset 0 .1cqw 0 #fff, inset 0 -.12cqw 0 rgba(0,0,0,.25);
     }
-    .deck-rotulo {
-      position: absolute; left: 1.4cqw; top: .9cqw; font-size: .8cqw; letter-spacing: .2em; color: #8d939a; font-weight: 700;
+    .deck-porta {
+      position: relative; height: 100%; border-radius: .5cqw; overflow: hidden;
+      display: grid; place-items: center;
+      background: radial-gradient(90% 80% at 50% 40%, #3b3d41, #17181a);
+      box-shadow: inset 0 .3cqw .6cqw rgba(0,0,0,.85), 0 0 0 .1cqw #202124;
     }
     .fita {
-      position: relative; height: 94%; aspect-ratio: 1.58; border-radius: .7cqw;
-      background: linear-gradient(180deg, #3a3c41, #222327 60%, #2c2e32);
-      box-shadow: 0 .3cqw .5cqw rgba(0,0,0,.6), inset 0 .1cqw 0 rgba(255,255,255,.15);
+      position: relative; width: 84%; aspect-ratio: 1.6; border-radius: .5cqw;
+      background: linear-gradient(180deg, #4a4c51, #2c2d31 60%, #37393d);
+      box-shadow: 0 .25cqw .5cqw rgba(0,0,0,.6), inset 0 .08cqw 0 rgba(255,255,255,.18);
     }
     .fita::before { /* trapézio inferior */
-      content: ""; position: absolute; left: 18%; right: 18%; bottom: 0; height: 20%;
-      background: linear-gradient(180deg, #2a2b2f, #1a1b1e);
-      clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+      content: ""; position: absolute; left: 20%; right: 20%; bottom: 0; height: 18%;
+      background: linear-gradient(180deg, #303236, #1d1e21);
+      clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
     }
     .etiqueta {
-      position: absolute; left: 5%; right: 5%; top: 7%; height: 64%; border-radius: .35cqw; overflow: hidden;
-      background-color: #f1e6cf; background-position: center; background-size: cover;
+      position: absolute; left: 6%; right: 6%; top: 7%; height: 66%; border-radius: .25cqw; overflow: hidden;
+      background-color: #e9e2d2; background-position: center; background-size: cover;
     }
     .etiqueta::before {
       content: ""; position: absolute; inset: 0;
-      background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.35)), linear-gradient(90deg, rgba(255,255,255,.12), transparent 40%);
+      background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.3)), linear-gradient(90deg, rgba(255,255,255,.1), transparent 40%);
     }
-    .etiqueta-faixa { /* faixa clara com o "lado A" */
-      position: absolute; left: 0; right: 0; top: 0; height: 22%;
-      background: rgba(250,245,232,.88); display: flex; align-items: center; justify-content: space-between;
-      padding: 0 .7cqw; font-size: .85cqw; font-weight: 800; color: #4a3b2a; letter-spacing: .08em;
+    .etiqueta-faixa {
+      position: absolute; left: 0; right: 0; top: 0; height: 21%;
+      background: rgba(244,240,230,.92); display: flex; align-items: center; justify-content: space-between; gap: .4cqw;
+      padding: 0 .5cqw; font-size: .7cqw; font-weight: 700; color: #3b3a36; letter-spacing: .06em;
     }
-    .etiqueta-faixa .lado { color: #c8231b; }
+    .etiqueta-faixa span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .etiqueta-faixa .lado { color: #6b6a66; }
     .janela {
-      position: absolute; left: 22%; right: 22%; top: 38%; height: 40%; border-radius: 1.2cqw;
-      background: linear-gradient(180deg, rgba(20,22,26,.92), rgba(40,42,48,.92));
-      box-shadow: inset 0 0 0 .15cqw rgba(255,255,255,.2), inset 0 .3cqw .5cqw rgba(0,0,0,.6);
+      position: absolute; left: 22%; right: 22%; top: 38%; height: 38%; border-radius: .9cqw;
+      background: linear-gradient(180deg, rgba(214,208,196,.92), rgba(178,172,160,.92));
+      box-shadow: inset 0 0 0 .12cqw rgba(0,0,0,.45), inset 0 .25cqw .4cqw rgba(0,0,0,.35);
       overflow: hidden;
     }
-    .janela::after { content: ""; position: absolute; inset: 0; background: linear-gradient(165deg, rgba(255,255,255,.22), transparent 45%); }
-    .carretel {
-      position: absolute; top: 50%; width: 3.6cqw; height: 3.6cqw; margin-top: -1.8cqw; border-radius: 50%;
-    }
-    .carretel.e { left: 10%; }
-    .carretel.d { right: 10%; }
-    .bobina { /* fita enrolada */
+    .janela::after { content: ""; position: absolute; inset: 0; background: linear-gradient(165deg, rgba(255,255,255,.3), transparent 45%); }
+    .carretel { position: absolute; top: 50%; width: 3cqw; height: 3cqw; margin-top: -1.5cqw; border-radius: 50%; }
+    .carretel.e { left: 7%; }
+    .carretel.d { right: 7%; }
+    .bobina {
       position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%);
-      background: radial-gradient(circle, #3a2414 0 55%, #5b3a22 70%, #2e1c10);
+      background: radial-gradient(circle, #2d1d12 0 50%, #4a3020 68%, #24170e);
     }
-    .carretel.e .bobina { width: calc(3.6cqw * (1.15 - var(--progresso) * .55)); height: calc(3.6cqw * (1.15 - var(--progresso) * .55)); }
-    .carretel.d .bobina { width: calc(3.6cqw * (.6 + var(--progresso) * .55)); height: calc(3.6cqw * (.6 + var(--progresso) * .55)); }
+    .carretel.e .bobina { width: calc(3cqw * (1.2 - var(--progresso) * .55)); height: calc(3cqw * (1.2 - var(--progresso) * .55)); }
+    .carretel.d .bobina { width: calc(3cqw * (.65 + var(--progresso) * .55)); height: calc(3cqw * (.65 + var(--progresso) * .55)); }
     .cubo {
-      position: absolute; left: 50%; top: 50%; width: 2.2cqw; height: 2.2cqw; margin: -1.1cqw 0 0 -1.1cqw; border-radius: 50%;
+      position: absolute; left: 50%; top: 50%; width: 1.7cqw; height: 1.7cqw; margin: -.85cqw 0 0 -.85cqw; border-radius: 50%;
       background:
-        radial-gradient(circle, #222 0 22%, transparent 24%),
-        repeating-conic-gradient(from 0deg, #f4f4f2 0 22deg, #c9c9c4 22deg 30deg, #f4f4f2 30deg 60deg);
-      box-shadow: 0 0 0 .12cqw rgba(0,0,0,.4);
+        radial-gradient(circle, #1b1b1b 0 24%, transparent 26%),
+        repeating-conic-gradient(from 0deg, #f1f0ec 0 24deg, #a9a8a3 24deg 30deg, #f1f0ec 30deg 60deg);
+      box-shadow: 0 0 0 .1cqw rgba(0,0,0,.45);
       animation: girar 2.4s linear infinite; animation-play-state: paused;
     }
     .carretel.d .cubo { animation-duration: 3s; }
     .boombox.tocando .cubo { animation-play-state: running; }
     @keyframes girar { to { transform: rotate(-360deg); } }
-    .fita-parafuso { position: absolute; width: .8cqw; height: .8cqw; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9dde2, #5b6168); }
+    .fita-parafuso { position: absolute; width: .55cqw; height: .55cqw; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9dde2, #5b6168); }
     .fita-parafuso.a { left: 2%; top: 4%; } .fita-parafuso.b { right: 2%; top: 4%; }
     .fita-parafuso.c { left: 2%; bottom: 6%; } .fita-parafuso.d { right: 2%; bottom: 6%; }
     .deck-vidro {
-      position: absolute; inset: .55cqw; border-radius: .6cqw; pointer-events: none;
-      background: linear-gradient(160deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 70%, rgba(255,255,255,.06) 100%);
+      position: absolute; inset: 0; pointer-events: none;
+      background:
+        linear-gradient(158deg, rgba(255,255,255,.2) 0%, rgba(255,255,255,.05) 30%, rgba(255,255,255,0) 31%, rgba(255,255,255,0) 72%, rgba(255,255,255,.07) 100%),
+        linear-gradient(180deg, rgba(20,22,26,.18), rgba(20,22,26,.32));
     }
 
-    .teclas { display: flex; gap: .45cqw; padding: 0 .2cqw; }
-    .tecla {
-      flex: 1; border-radius: .3cqw .3cqw .6cqw .6cqw; position: relative;
-      background: linear-gradient(180deg, #fafbfc 0%, #d4d8dd 40%, #a7adb4 100%);
-      box-shadow: 0 .55cqw 0 #6c727a, 0 .8cqw .8cqw rgba(0,0,0,.35), inset 0 .15cqw 0 #fff;
-      display: grid; place-items: center; color: #2d3136; transition: transform .12s, box-shadow .12s;
+    /* Painel pequeno sob o deck: faixa LCD discreta */
+    .lcd {
+      position: absolute; left: 39.3cqw; right: 39.3cqw; top: 31.3cqw; height: 6.2cqw; border-radius: .5cqw; overflow: hidden;
+      padding: .7cqw 1cqw; display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(180deg, #0c0d0e, #17191a);
+      box-shadow: 0 0 0 .32cqw #a6abb1, 0 0 0 .42cqw rgba(0,0,0,.28), inset 0 .25cqw .45cqw rgba(0,0,0,.9);
+      color: #9fa7a3; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+      transition: color .6s, text-shadow .6s;
     }
-    .tecla svg { width: 1.5cqw; height: 1.5cqw; }
-    .tecla .txt { font-size: .85cqw; font-weight: 800; letter-spacing: .08em; }
-    .tecla.rec { color: #c8231b; }
-    .tecla.apertada {
-      transform: translateY(.45cqw);
-      background: linear-gradient(180deg, #d0d4d9, #a3a9b0);
-      box-shadow: 0 .1cqw 0 #6c727a, 0 .2cqw .3cqw rgba(0,0,0,.3), inset 0 .2cqw .3cqw rgba(0,0,0,.2);
+    .boombox.ligado .lcd { color: #d9e3dd; text-shadow: 0 0 .5cqw rgba(190,240,220,.28); }
+    .lcd::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(174deg, rgba(255,255,255,.09), transparent 42%);
     }
+    .lcd-topo { display: flex; justify-content: space-between; gap: .8cqw; font-size: .82cqw; line-height: 1; opacity: .7; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lcd-topo .apagado { opacity: .25; }
+    .lcd-letreiro { overflow: hidden; white-space: nowrap; font-size: 1.75cqw; line-height: 1.15; letter-spacing: .04em; text-transform: none; font-weight: 500; }
+    .lcd-letreiro span { display: inline-block; }
+    .lcd-letreiro.rolando span { animation: letreiro var(--dur-letreiro, 16s) linear infinite; }
+    .boombox:not(.tocando) .lcd-letreiro span { animation-play-state: paused; }
+    @keyframes letreiro { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    .rodape-radio {
+      position: absolute; left: 39.3cqw; right: 39.3cqw; top: 39.3cqw; height: 2.4cqw;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .leds { display: flex; gap: .5cqw; }
+    .led {
+      width: .6cqw; height: .6cqw; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #5a3a33, #231512);
+      box-shadow: inset 0 0 0 .06cqw rgba(0,0,0,.5), 0 .05cqw 0 rgba(255,255,255,.6);
+      transition: background .3s, box-shadow .3s;
+    }
+    .boombox.ligado .led.power { background: radial-gradient(circle at 35% 30%, #ffd8c8, #e5482c 60%, #8f2312); box-shadow: 0 0 .5cqw rgba(240,80,50,.7); }
+    .boombox.tocando .led.st { background: radial-gradient(circle at 35% 30%, #fff0c8, #e3a23a 60%, #8a5a10); box-shadow: 0 0 .5cqw rgba(240,170,60,.6); }
+    .boombox.pico .led.pk { background: radial-gradient(circle at 35% 30%, #fff0c8, #e3a23a 60%, #8a5a10); box-shadow: 0 0 .5cqw rgba(240,170,60,.6); }
     .marca-radio {
-      position: absolute; left: 50%; bottom: .75cqw; transform: translateX(-50%);
-      font-size: .95cqw; font-weight: 800; letter-spacing: .32em; color: #4a4f56; white-space: nowrap;
-      text-shadow: 0 .06cqw 0 rgba(255,255,255,.7);
+      font-size: 1cqw; font-weight: 800; letter-spacing: .42em; color: #868b91;
+      text-shadow: 0 .07cqw 0 rgba(255,255,255,.75), 0 -.05cqw 0 rgba(0,0,0,.25);
     }
+    .chave {
+      position: relative; width: 4cqw; height: 1.1cqw; border-radius: .55cqw;
+      background: linear-gradient(180deg, #1a1b1d, #303235);
+      box-shadow: inset 0 .1cqw .15cqw rgba(0,0,0,.8), 0 .06cqw 0 rgba(255,255,255,.6);
+    }
+    .chave::after {
+      content: ""; position: absolute; top: .12cqw; bottom: .12cqw; left: .15cqw; width: 1.6cqw; border-radius: .4cqw;
+      background: linear-gradient(180deg, #f2f4f6, #a7adb3); transition: left .4s;
+    }
+    .boombox.ligado .chave::after { left: 2.25cqw; }
 
-    /* Moldura do player real sobre a mesa */
+    /* Moldura do player oficial sobre a areia */
     .moldura-player {
       position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
-      width: calc(var(--player-w, 356px) + 16px); height: calc(var(--player-h, 200px) + 16px);
-      border-radius: 12px;
-      background: linear-gradient(180deg, #2b2d31, #131416);
-      box-shadow: 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.14), 0 14px 30px rgba(0,0,0,.45);
+      width: calc(var(--player-w, 320px) + 12px); height: calc(var(--player-h, 180px) + 12px);
+      border-radius: 10px;
+      background: linear-gradient(180deg, #2a2b2e, #111214);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.14), 0 10px 24px rgba(50,30,12,.45), 0 2px 4px rgba(50,30,12,.4);
     }
     body.fonte-spotify .moldura-player { border-radius: 18px; }
     .moldura-legenda {
-      position: absolute; left: 50%; bottom: calc(var(--player-h, 200px) + 40px); transform: translateX(-50%);
-      font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,240,220,.85);
-      text-shadow: 0 1px 2px rgba(60,20,0,.6); white-space: nowrap;
+      position: absolute; left: 50%; bottom: calc(var(--player-h, 180px) + 36px); transform: translateX(-50%);
+      font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(70,46,24,.72);
+      white-space: nowrap;
     }
     .nota-spotify {
       position: fixed; left: 20px; top: 20px; z-index: 15; max-width: min(440px, 70vw);
@@ -507,7 +534,7 @@
     @media (prefers-reduced-motion: reduce) {
       .cubo, .lcd-letreiro.rolando span { animation: none !important; }
       .lcd-letreiro span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-      .vu-agulha, .dial-ponteiro, .tecla { transition: none; }
+      .dial-ponteiro, .tecla, .chave::after, .led, .lcd, .dial-janela::before { transition: none; }
     }
 
     /* Canto de status */
@@ -581,118 +608,103 @@
 
   <!-- Modo rádio -->
   <section class="radio-cena" id="radio" hidden aria-label="Modo rádio">
-    <div class="cena-ceu" aria-hidden="true">
-      <div class="cena-sol"></div>
-      <div class="cena-nuvem n1"></div><div class="cena-nuvem n2"></div><div class="cena-nuvem n3"></div>
-      <div class="cena-morros"></div>
-      <div class="cena-bokeh b1"></div><div class="cena-bokeh b2"></div><div class="cena-bokeh b3"></div>
+    <div class="cena-ceu" aria-hidden="true"></div>
+    <div class="cena-longe" aria-hidden="true">
+      <div class="cena-rocha r1"></div><div class="cena-rocha r2"></div>
+      <div class="cena-duna"></div>
+      <div class="cena-rocha r3"></div><div class="cena-rocha r4"></div>
     </div>
-    <div class="cena-mesa" aria-hidden="true"></div>
+    <div class="cena-chao" aria-hidden="true"></div>
 
     <div class="radio-palco">
       <div class="boombox" id="boombox">
         <div class="sombra" aria-hidden="true"></div>
-        <div class="antena-base" aria-hidden="true"></div>
+        <div class="sombra-contato" aria-hidden="true"></div>
+        <div class="pe e" aria-hidden="true"></div><div class="pe d" aria-hidden="true"></div>
+
         <div class="antena" aria-hidden="true">
           <div class="antena-seg s1"></div><div class="antena-seg s2"></div><div class="antena-seg s3"></div><div class="antena-ponta"></div>
         </div>
-        <div class="alca" aria-hidden="true">
-          <div class="alca-pe e"></div><div class="alca-pe d"></div>
-          <div class="alca-barra"></div><div class="alca-pega"></div>
+        <div class="antena-base" aria-hidden="true"></div>
+
+        <svg class="alca" viewBox="0 0 1000 95" aria-hidden="true">
+          <g fill="none" stroke-linecap="butt" stroke-linejoin="round">
+            <path d="M140 95 V46 Q140 20 166 20 H834 Q860 20 860 46 V95" stroke="#3c4046" stroke-width="25"/>
+            <path d="M140 95 V46 Q140 20 166 20 H834 Q860 20 860 46 V95" stroke="#868c94" stroke-width="21"/>
+            <path d="M140 95 V46 Q140 20 166 20 H834 Q860 20 860 46 V95" stroke="#c4c9ce" stroke-width="14"/>
+            <path d="M140 95 V46 Q140 20 166 20 H834 Q860 20 860 46 V95" stroke="#eef0f2" stroke-width="7" transform="translate(-2 -3)"/>
+            <path d="M140 95 V46 Q140 20 166 20 H834 Q860 20 860 46 V95" stroke="#ffffff" stroke-width="2.4" transform="translate(-3 -5)" opacity=".9"/>
+          </g>
+        </svg>
+        <div class="alca-suporte e" aria-hidden="true"></div><div class="alca-suporte d" aria-hidden="true"></div>
+
+        <div class="teclas" aria-hidden="true">
+          <div class="tecla rec"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5" fill="currentColor"/></svg></div>
+          <div class="tecla" id="tecla-play"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></div>
+          <div class="tecla"><svg viewBox="0 0 16 16"><path d="M8 3v10L1 8zM15 3v10L8 8z" fill="currentColor"/></svg></div>
+          <div class="tecla"><svg viewBox="0 0 16 16"><path d="M8 3v10l7-5zM1 3v10l7-5z" fill="currentColor"/></svg></div>
+          <div class="tecla"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1" fill="currentColor"/></svg></div>
+          <div class="tecla" id="tecla-pausa"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="3.5" height="11" rx=".8" fill="currentColor"/><rect x="9.5" y="2.5" width="3.5" height="11" rx=".8" fill="currentColor"/></svg></div>
         </div>
 
         <div class="corpo">
           <span class="parafuso p1"></span><span class="parafuso p2"></span><span class="parafuso p3"></span><span class="parafuso p4"></span>
 
-          <div class="topo" aria-hidden="true">
-            <div class="vu e">
-              <svg viewBox="0 0 130 110" preserveAspectRatio="none">
-                <path d="M18 70 A58 58 0 0 1 112 70" fill="none" stroke="#3b2b1a" stroke-width="2"/>
-                <path d="M86 45 A58 58 0 0 1 112 70" fill="none" stroke="#c8231b" stroke-width="5"/>
-                <g stroke="#3b2b1a" stroke-width="1.6">
-                  <line x1="22" y1="66" x2="17" y2="61"/><line x1="36" y1="52" x2="32" y2="46"/><line x1="52" y1="44" x2="50" y2="37"/>
-                  <line x1="65" y1="41" x2="65" y2="34"/><line x1="78" y1="44" x2="80" y2="37"/><line x1="94" y1="52" x2="98" y2="46"/><line x1="108" y1="66" x2="113" y2="61"/>
-                </g>
-                <text x="65" y="92" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="800" fill="#3b2b1a" letter-spacing="2">VU</text>
-                <text x="14" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#3b2b1a">-20</text>
-                <text x="104" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#c8231b">+3</text>
-                <text x="10" y="104" font-family="Inter, sans-serif" font-size="12" font-weight="800" fill="#3b2b1a">L</text>
-              </svg>
-              <div class="vu-agulha"></div><div class="vu-eixo"></div>
-            </div>
+          <div class="tweeter e" aria-hidden="true"><div class="tweeter-grade"></div></div>
+          <div class="tweeter d" aria-hidden="true"><div class="tweeter-grade"></div></div>
 
-            <div class="knobs">
-              <div class="knob"><div class="knob-giro" style="--ang:-40deg"></div><span class="rotulo">Volume</span></div>
-              <div class="knob"><div class="knob-giro" style="--ang:25deg"></div><span class="rotulo">Tone</span></div>
-            </div>
-
-            <div class="dial">
-              <div class="dial-luz"></div>
-              <svg viewBox="0 0 360 90" preserveAspectRatio="none">
-                <g font-family="Inter, sans-serif" font-weight="700" fill="#f4d6a6" text-anchor="middle">
-                  <text x="14" y="22" font-size="11" fill="#ff8a5c" text-anchor="start">FM</text>
-                  <text x="52" y="22" font-size="12">88</text><text x="108" y="22" font-size="12">92</text>
-                  <text x="166" y="22" font-size="12">96</text><text x="222" y="22" font-size="12">100</text>
-                  <text x="278" y="22" font-size="12">104</text><text x="330" y="22" font-size="12">108</text>
-                  <text x="14" y="82" font-size="11" fill="#ff8a5c" text-anchor="start">AM</text>
-                  <text x="52" y="82" font-size="11">530</text><text x="108" y="82" font-size="11">700</text>
-                  <text x="166" y="82" font-size="11">900</text><text x="222" y="82" font-size="11">1100</text>
-                  <text x="278" y="82" font-size="11">1300</text><text x="330" y="82" font-size="11">1600</text>
+          <div class="dial-faixa" aria-hidden="true">
+            <div class="dial-janela">
+              <svg viewBox="0 0 300 58" preserveAspectRatio="none">
+                <defs><pattern id="tk-fm" x="27" width="12.6" height="58" patternUnits="userSpaceOnUse"><rect width="1" height="58" fill="#c3cacd"/></pattern></defs>
+                <g fill="#c3cacd" font-family="Inter, sans-serif" font-weight="600" font-size="9" text-anchor="middle">
+                  <text x="27" y="16">88</text><text x="77" y="16">92</text><text x="128" y="16">96</text>
+                  <text x="178" y="16">100</text><text x="229" y="16">104</text><text x="279" y="16">108</text>
                 </g>
-                <line x1="30" y1="45" x2="350" y2="45" stroke="#f4d6a6" stroke-width="1.2" opacity=".7"/>
-                <g stroke="#f4d6a6" stroke-width="1" opacity=".8">
-                  <line x1="52" y1="32" x2="52" y2="45"/><line x1="80" y1="38" x2="80" y2="45"/><line x1="108" y1="32" x2="108" y2="45"/>
-                  <line x1="137" y1="38" x2="137" y2="45"/><line x1="166" y1="32" x2="166" y2="45"/><line x1="194" y1="38" x2="194" y2="45"/>
-                  <line x1="222" y1="32" x2="222" y2="45"/><line x1="250" y1="38" x2="250" y2="45"/><line x1="278" y1="32" x2="278" y2="45"/>
-                  <line x1="304" y1="38" x2="304" y2="45"/><line x1="330" y1="32" x2="330" y2="45"/>
-                  <line x1="52" y1="45" x2="52" y2="58"/><line x1="108" y1="45" x2="108" y2="58"/><line x1="166" y1="45" x2="166" y2="58"/>
-                  <line x1="222" y1="45" x2="222" y2="58"/><line x1="278" y1="45" x2="278" y2="58"/><line x1="330" y1="45" x2="330" y2="58"/>
+                <rect x="26.5" y="26" width="253.5" height="7" fill="url(#tk-fm)" opacity=".65"/>
+                <g stroke="#c3cacd" stroke-width="1.3">
+                  <line x1="27" y1="21" x2="27" y2="34"/><line x1="77" y1="21" x2="77" y2="34"/><line x1="128" y1="21" x2="128" y2="34"/>
+                  <line x1="178" y1="21" x2="178" y2="34"/><line x1="229" y1="21" x2="229" y2="34"/><line x1="279" y1="21" x2="279" y2="34"/>
                 </g>
+                <line x1="27" y1="34" x2="279" y2="34" stroke="#c3cacd" stroke-width=".8" opacity=".6"/>
+                <text x="10" y="50" font-family="Inter, sans-serif" font-weight="700" font-size="8" fill="#d77a5f">FM</text>
+                <text x="290" y="50" font-family="Inter, sans-serif" font-weight="600" font-size="7" fill="#7f888c" text-anchor="end">MHz</text>
               </svg>
               <div class="dial-ponteiro"></div>
             </div>
-
-            <div class="leds">
-              <div class="led-linha"><span class="led verde power"></span><span class="rotulo">Power</span></div>
-              <div class="led-linha"><span class="led st"></span><span class="rotulo">Stereo</span></div>
-              <div class="led-linha"><span class="led pk"></span><span class="rotulo">Peak</span></div>
+            <div class="ponte">
+              <span class="botao"></span><span class="botao claro"></span><span class="botao"></span>
+              <span class="botao"></span><span class="botao"></span><span class="botao claro"></span>
             </div>
-
-            <div class="knobs">
-              <div class="knob"><div class="knob-giro" style="--ang:60deg"></div><span class="rotulo">Tuning</span></div>
-            </div>
-
-            <div class="vu d">
-              <svg viewBox="0 0 130 110" preserveAspectRatio="none">
-                <path d="M18 70 A58 58 0 0 1 112 70" fill="none" stroke="#3b2b1a" stroke-width="2"/>
-                <path d="M86 45 A58 58 0 0 1 112 70" fill="none" stroke="#c8231b" stroke-width="5"/>
-                <g stroke="#3b2b1a" stroke-width="1.6">
-                  <line x1="22" y1="66" x2="17" y2="61"/><line x1="36" y1="52" x2="32" y2="46"/><line x1="52" y1="44" x2="50" y2="37"/>
-                  <line x1="65" y1="41" x2="65" y2="34"/><line x1="78" y1="44" x2="80" y2="37"/><line x1="94" y1="52" x2="98" y2="46"/><line x1="108" y1="66" x2="113" y2="61"/>
+            <div class="dial-janela">
+              <svg viewBox="0 0 300 58" preserveAspectRatio="none">
+                <defs><pattern id="tk-am" x="27" width="12.6" height="58" patternUnits="userSpaceOnUse"><rect width="1" height="58" fill="#c3cacd"/></pattern></defs>
+                <g fill="#c3cacd" font-family="Inter, sans-serif" font-weight="600" font-size="9" text-anchor="middle">
+                  <text x="27" y="16">530</text><text x="77" y="16">600</text><text x="128" y="16">800</text>
+                  <text x="178" y="16">1000</text><text x="229" y="16">1300</text><text x="279" y="16">1600</text>
                 </g>
-                <text x="65" y="92" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="800" fill="#3b2b1a" letter-spacing="2">VU</text>
-                <text x="14" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#3b2b1a">-20</text>
-                <text x="104" y="28" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#c8231b">+3</text>
-                <text x="112" y="104" font-family="Inter, sans-serif" font-size="12" font-weight="800" fill="#3b2b1a">R</text>
+                <rect x="26.5" y="26" width="253.5" height="7" fill="url(#tk-am)" opacity=".65"/>
+                <g stroke="#c3cacd" stroke-width="1.3">
+                  <line x1="27" y1="21" x2="27" y2="34"/><line x1="77" y1="21" x2="77" y2="34"/><line x1="128" y1="21" x2="128" y2="34"/>
+                  <line x1="178" y1="21" x2="178" y2="34"/><line x1="229" y1="21" x2="229" y2="34"/><line x1="279" y1="21" x2="279" y2="34"/>
+                </g>
+                <line x1="27" y1="34" x2="279" y2="34" stroke="#c3cacd" stroke-width=".8" opacity=".6"/>
+                <text x="10" y="50" font-family="Inter, sans-serif" font-weight="700" font-size="8" fill="#d77a5f">AM</text>
+                <text x="290" y="50" font-family="Inter, sans-serif" font-weight="600" font-size="7" fill="#7f888c" text-anchor="end">kHz</text>
               </svg>
-              <div class="vu-agulha"></div><div class="vu-eixo"></div>
+              <div class="dial-ponteiro"></div>
             </div>
           </div>
 
-          <div class="falante e" aria-hidden="true">
-            <div class="grade"><div class="cone"></div></div>
-            <span class="falante-selo">2-WAY</span>
+          <div class="baia e" aria-hidden="true">
+            <div class="falante e"><div class="grade"><div class="cone"></div></div></div>
+          </div>
+          <div class="baia d" aria-hidden="true">
+            <div class="falante d"><div class="grade"><div class="cone"></div></div></div>
           </div>
 
-          <div class="centro">
-            <div class="lcd" role="status" aria-live="polite">
-              <div class="lcd-topo"><span id="lcd-fonte">FM</span><span><span id="lcd-st">ST</span> <span id="lcd-estado">PAUSE</span></span></div>
-              <div class="lcd-letreiro" id="lcd-letreiro"><span id="lcd-texto"></span></div>
-              <div class="lcd-tempo"><span>TRK 01</span><span id="lcd-tempo">0:00 / 0:00</span></div>
-            </div>
-
-            <div class="deck" aria-hidden="true">
-              <span class="deck-rotulo">STEREO CASSETTE</span>
+          <div class="deck" aria-hidden="true">
+            <div class="deck-porta">
               <div class="fita">
                 <div class="etiqueta" id="etiqueta">
                   <div class="etiqueta-faixa"><span id="etiqueta-titulo">TELÃO MIX</span><span class="lado">A</span></div>
@@ -706,29 +718,25 @@
               </div>
               <div class="deck-vidro"></div>
             </div>
-
-            <div class="teclas" aria-hidden="true">
-              <div class="tecla rec"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="currentColor"/></svg></div>
-              <div class="tecla" id="tecla-play"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></div>
-              <div class="tecla"><svg viewBox="0 0 16 16"><path d="M8 3v10L1 8zM15 3v10L8 8z" fill="currentColor"/></svg></div>
-              <div class="tecla"><svg viewBox="0 0 16 16"><path d="M8 3v10l7-5zM1 3v10l7-5z" fill="currentColor"/></svg></div>
-              <div class="tecla"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1" fill="currentColor"/></svg></div>
-              <div class="tecla" id="tecla-pausa"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="3.5" height="11" rx=".8" fill="currentColor"/><rect x="9.5" y="2.5" width="3.5" height="11" rx=".8" fill="currentColor"/></svg></div>
-            </div>
           </div>
 
-          <div class="falante d" aria-hidden="true">
-            <div class="grade"><div class="cone"></div></div>
-            <span class="falante-selo">2-WAY</span>
+          <div class="lcd" role="status" aria-live="polite">
+            <div class="lcd-topo"><span id="lcd-fonte">FM</span><span><span id="lcd-st">ST</span> <span id="lcd-estado">PAUSE</span> &nbsp;<span id="lcd-tempo">0:00 / 0:00</span></span></div>
+            <div class="lcd-letreiro" id="lcd-letreiro"><span id="lcd-texto"></span></div>
           </div>
 
-          <span class="marca-radio" aria-hidden="true">TELÃO SR-80 · STEREO RADIO CASSETTE</span>
+          <div class="rodape-radio" aria-hidden="true">
+            <div class="leds"><span class="led power"></span><span class="led st"></span><span class="led pk"></span></div>
+            <span class="marca-radio">TELÃO</span>
+            <span class="chave"></span>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="moldura-legenda" id="moldura-legenda">Player oficial</div>
     <div class="moldura-player" aria-hidden="true"></div>
+    <div class="cena-grao" aria-hidden="true"></div>
     <div class="cena-vinheta" aria-hidden="true"></div>
   </section>
 
@@ -768,7 +776,7 @@
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script src="links.js?v=5"></script>
-  <script src="app-tv.js?v=5"></script>
+  <script src="links.js?v=7"></script>
+  <script src="app-tv.js?v=7"></script>
 </body>
 </html>
