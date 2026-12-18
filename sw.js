@@ -1,5 +1,5 @@
 /* Service worker simples do controle: network-first com cache de reserva. */
-var CACHE = 'telao-v2';
+var CACHE = 'telao-v4';
 var SHELL = [
   'controle.html',
   'app-controle.js',
@@ -39,7 +39,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
 
   e.respondWith(
-    fetch(req)
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then(function (resp) {
         if (resp && resp.ok && SHELL.some(function (p) { return url.pathname.endsWith('/' + p); })) {
           var copia = resp.clone();
