@@ -1,7 +1,7 @@
 {
   "name": "Telão - Controle",
   "short_name": "Telão",
-  "description": "Controle remoto do Telão: envie vídeos do YouTube para a TV ou o computador.",
+  "description": "Controle remoto do Telão: envie vídeos e músicas do YouTube, YouTube Music e Spotify para a TV ou o computador.",
   "lang": "pt-BR",
   "id": "controle.html",
   "start_url": "controle.html",

@@ -1,13 +1,16 @@
-/* Telão: receptor/player. Recebe comandos do controle via PeerJS e toca no YouTube IFrame API. */
+/* Telão: receptor/player. Recebe comandos do controle via PeerJS e toca no
+   YouTube IFrame API ou no Spotify Embed iFrame API. Itens de áudio aparecem no modo rádio. */
 (function () {
   'use strict';
 
+  var L = window.LinksTelao;
   var CHAVE_ID = 'telao.id';
   var CHAVE_VOLUME = 'telao.volume';
   var CHAVE_ATIVADO = 'telao.ativado';
   var ALFABETO = 'abcdefghjkmnpqrstuvwxyz23456789';
   var ID_TELAO_RE = /^telao-[a-z0-9]{8}$/;
-  var ID_VIDEO_RE = /^[A-Za-z0-9_-]{11}$/;
+  var REF_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  var MOVIMENTO_REDUZIDO = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- utilidades ----------
   function $(id) { return document.getElementById(id); }
@@ -34,6 +37,13 @@
     return id;
   }
 
+  function formatarTempo(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), seg = s % 60;
+    var mm = h ? String(m).padStart(2, '0') : String(m);
+    return (h ? h + ':' : '') + mm + ':' + String(seg).padStart(2, '0');
+  }
+
   var timerAviso = null;
   function mostrarAviso(texto) {
     var el = $('aviso');
@@ -53,18 +63,36 @@
   var tentativasId = 0;
 
   var ativado = lerSessao(CHAVE_ATIVADO) === '1';
-  var player = null;
-  var playerPronto = false;
-  var atual = null;             // { id, title }
-  var fila = [];                // [{ id, title }]
+  var atual = null;             // item da fila + { ref, modo: null|true|false }
+  var fila = [];                // itens
   var tocando = false;
   var carregamentoPendente = false;
   var esperandoInicio = false;
   var timerAutoplay = null;
   var volume = parseInt(lerLocal(CHAVE_VOLUME), 10);
   if (!(volume >= 0 && volume <= 100)) volume = 80;
-  var titulos = {};
+  var metas = {};               // chave -> { title, artist, thumb }
   var ultimoEnvio = 0;
+
+  // YouTube
+  var player = null;
+  var ytPronto = false;
+
+  // Spotify
+  var spApi = null;
+  var spCtrl = null;
+  var spPronto = false;
+  var spScript = false;
+  var spEstado = { pausado: true, pos: 0, dur: 0, em: 0 };
+  var spUltimaPos = 0;
+  var spIgnorarAte = 0;
+  var timerFimSp = null;
+  var avisoSpotifyMostrado = false;
+
+  function modoRadio() {
+    if (!atual) return false;
+    return atual.modo === true || atual.modo === false ? atual.modo : !!atual.audio;
+  }
 
   // ---------- QR code e textos ----------
   function urlControle() {
@@ -75,7 +103,11 @@
     var alvo = $('qr');
     var url = urlControle();
     if (typeof qrcode !== 'function') {
-      alvo.innerHTML = '<div style="color:#111;font:500 14px Inter,system-ui,sans-serif;padding:16px;word-break:break-all">Não foi possível gerar o QR code. Abra no celular: ' + url + '</div>';
+      alvo.textContent = '';
+      var aviso = document.createElement('div');
+      aviso.style.cssText = 'color:#111;font:500 14px Inter,system-ui,sans-serif;padding:16px;word-break:break-all';
+      aviso.textContent = 'Não foi possível gerar o QR code. Abra no celular: ' + url;
+      alvo.appendChild(aviso);
       return;
     }
     var qr = qrcode(0, 'M');
@@ -125,18 +157,34 @@
     var btn = $('btn-ativar');
     if (!ativado && atual) {
       btn.classList.add('chamando');
-      $('ativar-dica').textContent = 'Um vídeo foi enviado. Clique em Ativar telão para começar a tocar.';
+      $('ativar-dica').textContent = 'Algo foi enviado para tocar. Clique em Ativar telão para começar.';
     } else {
       btn.classList.remove('chamando');
       $('ativar-dica').textContent = 'Clique uma vez para permitir que os vídeos toquem com som.';
     }
   }
 
+  function urlCss(u) { return u ? 'url("' + u + '")' : 'none'; }
+
   function mostrarTela() {
-    var exibirPlayer = !!(atual && ativado && !bloqueado);
-    $('player-wrap').hidden = !exibirPlayer;
-    $('inicio').hidden = exibirPlayer;
+    var exibir = !!(atual && ativado && !bloqueado);
+    var radio = exibir && modoRadio();
+    var fonte = atual ? atual.source : '';
+    var body = document.body;
+    body.classList.toggle('modo-radio', radio);
+    body.classList.toggle('fonte-spotify', exibir && fonte === 'spotify');
+    body.classList.toggle('fonte-youtube', exibir && fonte === 'youtube');
+
+    $('inicio').hidden = exibir;
+    if (radio && $('radio').hidden) resetarLetreiro();
+    $('radio').hidden = !radio;
+    $('fundo-video').hidden = !(exibir && !radio);
+    $('capa-borrada').style.backgroundImage = exibir && !radio && fonte === 'spotify' ? urlCss(atual.thumb) : 'none';
+    $('yt-caixa').classList.toggle('ativo', exibir && fonte === 'youtube');
+    $('sp-caixa').classList.toggle('ativo', exibir && fonte === 'spotify');
+
     atualizarAtivacao();
+    atualizarRadio();
     atualizarCantoVisibilidade();
   }
 
@@ -146,51 +194,89 @@
     var canto = $('canto');
     canto.classList.remove('apagado');
     clearTimeout(timerCanto);
-    if (!$('player-wrap').hidden && tocando) {
+    if (atual && ativado && tocando) {
       timerCanto = setTimeout(function () { canto.classList.add('apagado'); }, 4000);
     }
   }
 
-  // ---------- títulos ----------
-  function tituloDe(id) { return titulos[id] || id; }
+  // ---------- metadados (título, artista, capa) ----------
+  function aplicarMeta(item) {
+    var m = metas[L.chave(item)];
+    if (!m) return;
+    if (m.title) item.title = m.title;
+    if (m.artist) item.artist = m.artist;
+    if (m.thumb) item.thumb = m.thumb;
+  }
 
-  function aplicarTitulo(id, titulo) {
-    titulos[id] = titulo;
-    if (atual && atual.id === id) atual.title = titulo;
-    fila.forEach(function (item) { if (item.id === id) item.title = titulo; });
+  function guardarMeta(chave, dados) {
+    var m = metas[chave] || (metas[chave] = { title: '', artist: '', thumb: '' });
+    if (dados.title) m.title = dados.title;
+    if (dados.artist) m.artist = dados.artist;
+    if (dados.thumb) m.thumb = dados.thumb;
+    if (atual && L.chave(atual) === chave) aplicarMeta(atual);
+    fila.forEach(function (item) { if (L.chave(item) === chave) aplicarMeta(item); });
+    atualizarRadio();
     enviarEstado();
   }
 
-  var buscandoTitulo = {};
-  function buscarTitulo(id) {
-    if (titulos[id] || buscandoTitulo[id]) return;
-    buscandoTitulo[id] = true;
-    fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id))
-      .then(function (r) { return r.json(); })
-      .then(function (dados) {
-        if (dados && typeof dados.title === 'string' && dados.title) aplicarTitulo(id, dados.title);
-      })
-      .catch(function () { /* fica o ID como título */ })
-      .then(function () { delete buscandoTitulo[id]; });
+  var buscandoMeta = {};
+  function buscarMeta(item) {
+    var chave = L.chave(item);
+    if (item.title || item.thumb) guardarMeta(chave, item);
+    var m = metas[chave];
+    if ((m && m.title && (m.thumb || item.source === 'youtube')) || buscandoMeta[chave]) { aplicarMeta(item); return; }
+    buscandoMeta[chave] = true;
+    L.buscarMeta(item)
+      .then(function (dados) { guardarMeta(chave, dados); })
+      .catch(function () { /* fica sem título; o player pode informar depois */ })
+      .then(function () { delete buscandoMeta[chave]; });
+  }
+
+  function publico(item) {
+    return {
+      source: item.source, id: item.id, kind: item.kind, audio: item.audio,
+      title: item.title || '', artist: item.artist || '', thumb: item.thumb || ''
+    };
+  }
+
+  // ---------- tempo ----------
+  function tempos() {
+    var posicao = 0, duracao = 0;
+    if (!atual) return { pos: 0, dur: 0 };
+    if (atual.source === 'youtube') {
+      if (ytPronto) {
+        try {
+          posicao = player.getCurrentTime() || 0;
+          duracao = player.getDuration() || 0;
+        } catch (e) { /* player ainda carregando */ }
+      }
+    } else {
+      posicao = spEstado.pos;
+      duracao = spEstado.dur;
+      if (!spEstado.pausado && spEstado.em) posicao += (Date.now() - spEstado.em) / 1000;
+      if (duracao > 0) posicao = Math.min(posicao, duracao);
+    }
+    return { pos: posicao, dur: duracao };
   }
 
   // ---------- envio de estado ----------
   function estado() {
-    var posicao = 0, duracao = 0;
-    if (playerPronto && atual) {
-      try {
-        posicao = player.getCurrentTime() || 0;
-        duracao = player.getDuration() || 0;
-      } catch (e) { /* player ainda carregando */ }
+    var t = tempos();
+    var cur = null;
+    if (atual) {
+      cur = publico(atual);
+      cur.origin = L.origem(atual);
     }
     return {
       type: 'state',
-      current: atual ? { id: atual.id, title: atual.title } : null,
+      current: cur,
+      radio: modoRadio(),
       playing: tocando,
       volume: volume,
-      position: Math.round(posicao * 10) / 10,
-      duration: Math.round(duracao * 10) / 10,
-      queue: fila.map(function (item) { return { id: item.id, title: item.title }; }),
+      volumeControllable: !atual || atual.source !== 'spotify',
+      position: Math.round(t.pos * 10) / 10,
+      duration: Math.round(t.dur * 10) / 10,
+      queue: fila.map(function (item) { var p = publico(item); p.origin = L.origem(item); return p; }),
       activated: ativado
     };
   }
@@ -212,31 +298,75 @@
     if (tocando || Date.now() - ultimoEnvio > 8000) enviarEstado();
   }, 2000);
 
-  // ---------- player ----------
+  function definirTocando(v) {
+    if (tocando === v) return;
+    tocando = v;
+    atualizarRadio();
+    atualizarCantoVisibilidade();
+    enviarEstado();
+  }
+
+  // ---------- players: troca entre fontes ----------
+  function pausarYouTube() {
+    if (ytPronto) { try { player.pauseVideo(); } catch (e) { /* ignorado */ } }
+  }
+  function pararYouTube() {
+    if (ytPronto) { try { player.stopVideo(); } catch (e) { /* ignorado */ } }
+  }
+  function pausarSpotify() {
+    clearTimeout(timerFimSp); timerFimSp = null;
+    if (spPronto && spCtrl) { try { spCtrl.pause(); } catch (e) { /* ignorado */ } }
+  }
+
   function carregar() {
     if (!atual || bloqueado) return;
-    if (!ativado || !playerPronto) {
+    if (!ativado) {
       carregamentoPendente = true;
       mostrarTela();
       return;
     }
-    carregamentoPendente = false;
-    tocando = false;
-    esperandoInicio = true;
-    player.loadVideoById({ videoId: atual.id });
-    try { player.setVolume(volume); if (volume > 0) player.unMute(); } catch (e) { /* ignorado */ }
+    var item = atual;
+    if (item.source === 'youtube') {
+      pausarSpotify();
+      if (!ytPronto) { carregamentoPendente = true; mostrarTela(); return; }
+      carregamentoPendente = false;
+      tocando = false;
+      esperandoInicio = true;
+      player.loadVideoById({ videoId: item.id });
+      try { player.setVolume(volume); if (volume > 0) player.unMute(); } catch (e) { /* ignorado */ }
+    } else {
+      pausarYouTube();
+      if (!spPronto) { carregamentoPendente = true; garantirSpotify(); mostrarTela(); return; }
+      carregamentoPendente = false;
+      tocando = false;
+      esperandoInicio = true;
+      spEstado = { pausado: true, pos: 0, dur: 0, em: 0 };
+      spUltimaPos = 0;
+      spIgnorarAte = Date.now() + 2500;
+      clearTimeout(timerFimSp); timerFimSp = null;
+      try {
+        spCtrl.loadUri(L.uriSpotify(item));
+        spCtrl.play();
+      } catch (e) { /* o aviso de autoplay cobre */ }
+      mostrarAvisoSpotify();
+    }
     mostrarTela();
     clearTimeout(timerAutoplay);
-    var idCarregado = atual.id;
     timerAutoplay = setTimeout(function () {
       // Se não começou a tocar, o navegador bloqueou o autoplay: pede um clique.
-      if (esperandoInicio && atual && atual.id === idCarregado) $('overlay-ativar').hidden = false;
-    }, 4000);
+      if (esperandoInicio && atual === item) $('overlay-ativar').hidden = false;
+    }, item.source === 'spotify' ? 7000 : 4000);
   }
 
   function tocarItem(item) {
-    atual = { id: item.id, title: item.title || tituloDe(item.id) };
-    buscarTitulo(item.id);
+    var anterior = atual;
+    atual = item;
+    if (anterior && anterior.source !== item.source) {
+      if (anterior.source === 'youtube') pararYouTube(); else pausarSpotify();
+    }
+    aplicarMeta(atual);
+    buscarMeta(atual);
+    resetarLetreiro();
     carregar();
     enviarEstado();
   }
@@ -248,7 +378,8 @@
     carregamentoPendente = false;
     clearTimeout(timerAutoplay);
     $('overlay-ativar').hidden = true;
-    if (playerPronto) { try { player.stopVideo(); } catch (e) { /* ignorado */ } }
+    pararYouTube();
+    pausarSpotify();
     mostrarTela();
     enviarEstado();
   }
@@ -258,37 +389,48 @@
     else parar();
   }
 
+  function comecouATocar() {
+    esperandoInicio = false;
+    clearTimeout(timerAutoplay);
+    $('overlay-ativar').hidden = true;
+  }
+
+  // ---------- YouTube ----------
   function aoMudarEstado(ev) {
+    if (!atual || atual.source !== 'youtube') return;
     var S = YT.PlayerState;
-    if (ev.data === S.PLAYING || ev.data === S.BUFFERING) {
-      esperandoInicio = false;
-      $('overlay-ativar').hidden = true;
-    }
+    if (ev.data === S.PLAYING || ev.data === S.BUFFERING) comecouATocar();
     if (ev.data === S.PLAYING) {
-      tocando = true;
       try {
         var dados = player.getVideoData();
-        if (atual && dados && dados.title && dados.video_id === atual.id) aplicarTitulo(atual.id, dados.title);
+        if (dados && dados.video_id === atual.id) {
+          var chave = L.chave(atual);
+          var m = metas[chave] || {};
+          guardarMeta(chave, {
+            title: m.title ? '' : (dados.title || ''),
+            artist: m.artist ? '' : String(dados.author || '').replace(/\s+-\s+Topic$/i, '')
+          });
+        }
       } catch (e) { /* ignorado */ }
+      definirTocando(true);
     } else if (ev.data === S.PAUSED || ev.data === S.ENDED || ev.data === S.CUED) {
-      tocando = false;
+      definirTocando(false);
     }
-    if (ev.data === S.ENDED) {
-      proximo();
-      return;
-    }
-    atualizarCantoVisibilidade();
-    enviarEstado();
+    if (ev.data === S.ENDED) proximo();
   }
 
   function aoErro(ev) {
-    if (!atual) return;
+    if (!atual || atual.source !== 'youtube') return;
     var codigo = ev && ev.data;
     var mensagem = (codigo === 101 || codigo === 150 || codigo === 153)
       ? 'Este vídeo não permite reprodução fora do YouTube'
       : (codigo === 2 || codigo === 100)
         ? 'Vídeo não encontrado ou indisponível'
         : 'Não foi possível tocar este vídeo';
+    falhaItem(mensagem);
+  }
+
+  function falhaItem(mensagem) {
     mostrarAviso(mensagem + '. Pulando para o próximo.');
     enviar({ type: 'error', message: mensagem });
     esperandoInicio = false;
@@ -305,9 +447,9 @@
       playerVars: vars,
       events: {
         onReady: function () {
-          playerPronto = true;
+          ytPronto = true;
           try { player.setVolume(volume); } catch (e) { /* ignorado */ }
-          if (carregamentoPendente) carregar();
+          if (carregamentoPendente && atual && atual.source === 'youtube') carregar();
         },
         onStateChange: aoMudarEstado,
         onError: aoErro
@@ -322,42 +464,277 @@
     document.head.appendChild(s);
   })();
 
+  // ---------- Spotify ----------
+  // A API só é carregada quando aparece o primeiro item do Spotify.
+  function garantirSpotify() {
+    if (spApi) { criarControllerSpotify(); return; }
+    if (spScript) return;
+    spScript = true;
+    window.onSpotifyIframeApiReady = function (IFrameAPI) {
+      spApi = IFrameAPI;
+      criarControllerSpotify();
+    };
+    var s = document.createElement('script');
+    s.src = 'https://open.spotify.com/embed/iframe-api/v1';
+    s.async = true;
+    s.onerror = function () {
+      spScript = false;
+      if (atual && atual.source === 'spotify') falhaItem('Não foi possível carregar o player do Spotify');
+    };
+    document.head.appendChild(s);
+  }
+
+  function criarControllerSpotify() {
+    if (spCtrl || !spApi || !atual || atual.source !== 'spotify') return;
+    var el = $('sp-embed');
+    var uriInicial = L.uriSpotify(atual);
+    // O tamanho real vem do CSS da caixa (152px no rádio, 352px no modo vídeo).
+    spApi.createController(el, { uri: uriInicial, width: '100%', height: 352 }, function (ctrl) {
+      spCtrl = ctrl;
+      function pronto() {
+        if (spPronto) return;
+        spPronto = true;
+        if (carregamentoPendente && atual && atual.source === 'spotify') carregar();
+      }
+      ctrl.addListener('ready', pronto);
+      setTimeout(pronto, 5000); // reserva, caso o evento 'ready' não chegue
+      ctrl.addListener('playback_update', aoAtualizarSpotify);
+      ctrl.addListener('playback_started', function () {
+        // Álbum/playlist: começou a próxima faixa do próprio embed.
+        clearTimeout(timerFimSp); timerFimSp = null;
+        spIgnorarAte = Date.now() + 1500;
+        if (atual && atual.source === 'spotify') comecouATocar();
+      });
+    });
+  }
+
+  function aoAtualizarSpotify(e) {
+    var d = (e && e.data) || {};
+    var pos = (Number(d.position) || 0) / 1000;
+    var dur = (Number(d.duration) || 0) / 1000;
+    spEstado = { pausado: !!d.isPaused, pos: pos, dur: dur, em: Date.now() };
+    if (!atual || atual.source !== 'spotify') {
+      // Não deveria tocar junto com o YouTube.
+      if (!d.isPaused && spCtrl) { try { spCtrl.pause(); } catch (er) { /* ignorado */ } }
+      return;
+    }
+    var rodando = !d.isPaused && !d.isBuffering;
+    if (rodando) {
+      comecouATocar();
+      clearTimeout(timerFimSp); timerFimSp = null;
+    }
+    definirTocando(!d.isPaused);
+
+    // Fim da faixa: posição chegou na duração, ou pausou no fim (ou voltou para 0 logo depois do fim).
+    if (Date.now() > spIgnorarAte && dur > 0) {
+      var noFim = pos >= dur - 1.2;
+      var voltouDoFim = d.isPaused && pos < 1 && spUltimaPos >= dur - 2.5;
+      if ((noFim && (d.isPaused || pos >= dur)) || voltouDoFim) agendarFimSpotify();
+    }
+    if (!d.isPaused) spUltimaPos = pos;
+  }
+
+  function agendarFimSpotify() {
+    if (timerFimSp) return;
+    var item = atual;
+    // Álbum/playlist: espera um pouco para ver se o embed segue para a próxima faixa sozinho.
+    var espera = (item.kind === 'track' || item.kind === 'episode') ? 1200 : 3500;
+    timerFimSp = setTimeout(function () {
+      timerFimSp = null;
+      if (atual !== item) return;
+      if (spEstado.pausado || (spEstado.dur > 0 && spEstado.pos >= spEstado.dur - 0.5)) proximo();
+    }, espera);
+  }
+
+  function mostrarAvisoSpotify() {
+    if (avisoSpotifyMostrado) return;
+    avisoSpotifyMostrado = true;
+    var el = $('nota-spotify');
+    el.classList.add('visivel');
+    setTimeout(function () { el.classList.remove('visivel'); }, 15000);
+  }
+
+  // ---------- rádio (visual) ----------
+  var textoLetreiro = '';
+  function resetarLetreiro() { textoLetreiro = ''; }
+
+  function atualizarRadio() {
+    var bx = $('boombox');
+    if (!bx) return;
+    var ativo = !!(atual && ativado && modoRadio());
+    bx.classList.toggle('ligado', ativo);
+    bx.classList.toggle('tocando', ativo && tocando);
+    $('tecla-play').classList.toggle('apertada', ativo);
+    $('tecla-pausa').classList.toggle('apertada', ativo && !tocando);
+    if (!atual) { controlarAnimacao(); return; }
+
+    var origem = L.origem(atual);
+    $('lcd-fonte').textContent = origem.toUpperCase();
+    $('lcd-estado').textContent = tocando ? 'PLAY' : 'PAUSE';
+    $('lcd-st').className = tocando ? '' : 'apagado';
+    $('moldura-legenda').textContent = 'Player oficial · ' + origem;
+    if ($('radio').hidden) { controlarAnimacao(); return; }
+
+    var titulo = atual.title || 'Carregando...';
+    var texto = atual.artist ? titulo + '  -  ' + atual.artist : titulo;
+    if (texto !== textoLetreiro) {
+      textoLetreiro = texto;
+      var caixa = $('lcd-letreiro');
+      var span = $('lcd-texto');
+      // Texto duplicado para o letreiro dar a volta sem emenda.
+      span.textContent = texto + '   *   ';
+      caixa.classList.remove('rolando');
+      if (!MOVIMENTO_REDUZIDO && span.scrollWidth > caixa.clientWidth * 0.9) {
+        span.textContent = texto + '   *   ' + texto + '   *   ';
+        caixa.style.setProperty('--dur-letreiro', Math.max(8, texto.length * 0.32) + 's');
+        caixa.classList.add('rolando');
+      } else {
+        span.textContent = texto;
+      }
+      $('etiqueta-titulo').textContent = (atual.artist || atual.title || 'Telão mix').slice(0, 40);
+    }
+    $('etiqueta').style.backgroundImage = urlCss(atual.thumb);
+    atualizarTempoRadio();
+    controlarAnimacao();
+  }
+
+  function atualizarTempoRadio() {
+    if (!atual || $('radio').hidden) return;
+    var t = tempos();
+    $('lcd-tempo').textContent = formatarTempo(t.pos) + ' / ' + (t.dur > 0 ? formatarTempo(t.dur) : '--:--');
+    var p = t.dur > 0 ? Math.min(1, Math.max(0, t.pos / t.dur)) : 0;
+    $('boombox').style.setProperty('--progresso', p.toFixed(4));
+  }
+  setInterval(atualizarTempoRadio, 250);
+
+  // O letreiro depende da largura: mede de novo ao redimensionar e quando a fonte pixel chegar.
+  var timerResize = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(timerResize);
+    timerResize = setTimeout(function () { resetarLetreiro(); atualizarRadio(); }, 200);
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { resetarLetreiro(); atualizarRadio(); });
+  }
+
+  // Pulso dos alto-falantes e VU: não dá para ler o áudio de um iframe, então simula ~120bpm com variação.
+  var animando = false;
+  var proximaBatida = 0, ultimaBatida = 0, forca = 0, contagem = 0;
+  var vuE = -48, vuD = -48;
+
+  function controlarAnimacao() {
+    var deve = !MOVIMENTO_REDUZIDO && !!atual && tocando && !$('radio').hidden;
+    if (deve && !animando) {
+      animando = true;
+      proximaBatida = performance.now();
+      requestAnimationFrame(quadro);
+    } else if (!deve && animando) {
+      animando = false;
+    }
+    if (!deve) repousar();
+  }
+
+  function repousar() {
+    var bx = $('boombox');
+    bx.style.setProperty('--pulso', '0');
+    bx.style.setProperty('--vu-e', '-48deg');
+    bx.style.setProperty('--vu-d', '-48deg');
+    bx.classList.remove('pico');
+    vuE = vuD = -48;
+  }
+
+  var ultimoQuadro = 0;
+  function quadro(agora) {
+    if (!animando) return;
+    // ~30 quadros por segundo bastam e poupam TVs e aparelhos mais fracos.
+    if (agora - ultimoQuadro < 32) { requestAnimationFrame(quadro); return; }
+    ultimoQuadro = agora;
+    if (agora >= proximaBatida) {
+      contagem++;
+      ultimaBatida = agora;
+      var acento = contagem % 4 === 1 ? 0.25 : 0;
+      forca = Math.min(1, 0.45 + Math.random() * 0.4 + acento);
+      proximaBatida = agora + 500 * (0.92 + Math.random() * 0.16);
+    }
+    var env = forca * Math.exp(-(agora - ultimaBatida) / 150);
+    var ruido = Math.random() * 0.12;
+    var bx = $('boombox');
+    bx.style.setProperty('--pulso', (env * 0.9 + ruido * 0.2).toFixed(3));
+    var alvoE = -40 + (env * 0.8 + ruido + Math.random() * 0.15) * 75;
+    var alvoD = -40 + (env * 0.75 + ruido + Math.random() * 0.18) * 75;
+    vuE += (alvoE - vuE) * 0.35;
+    vuD += (alvoD - vuD) * 0.35;
+    bx.style.setProperty('--vu-e', vuE.toFixed(1) + 'deg');
+    bx.style.setProperty('--vu-d', vuD.toFixed(1) + 'deg');
+    bx.classList.toggle('pico', env > 0.72);
+    requestAnimationFrame(quadro);
+  }
+
   // ---------- comandos ----------
+  function itemDaMensagem(msg) {
+    var item = L.validarItem(msg.item);
+    // Compatibilidade com controles antigos: { id } de vídeo do YouTube.
+    if (!item && typeof msg.id === 'string') item = L.validarItem({ source: 'youtube', id: msg.id });
+    if (!item) return null;
+    item.ref = typeof msg.ref === 'string' && REF_RE.test(msg.ref) ? msg.ref : '';
+    item.modo = null;
+    return item;
+  }
+
   function tratar(msg) {
     if (!msg || typeof msg !== 'object' || bloqueado) return;
-    var id = typeof msg.id === 'string' && ID_VIDEO_RE.test(msg.id) ? msg.id : null;
+    var item;
+    var t;
 
     switch (msg.type) {
       case 'play':
-        if (id) tocarItem({ id: id });
+        item = itemDaMensagem(msg);
+        if (item) tocarItem(item);
         break;
       case 'queue':
-        if (!id) break;
-        if (!atual) { tocarItem({ id: id }); break; }
-        fila.push({ id: id, title: tituloDe(id) });
-        buscarTitulo(id);
+        item = itemDaMensagem(msg);
+        if (!item) break;
+        if (!atual) { tocarItem(item); break; }
+        aplicarMeta(item);
+        fila.push(item);
+        buscarMeta(item);
         enviarEstado();
         break;
+      case 'jump': {
+        // "Tocar agora" de um item que acabou de entrar na fila.
+        var ref = typeof msg.ref === 'string' && REF_RE.test(msg.ref) ? msg.ref : null;
+        var idx = -1;
+        if (ref) fila.some(function (it, i) { if (it.ref === ref) { idx = i; return true; } return false; });
+        if (idx >= 0) tocarItem(fila.splice(idx, 1)[0]);
+        else enviarEstado();
+        break;
+      }
       case 'pause':
-        if (playerPronto && atual) player.pauseVideo();
+        if (!atual) break;
+        if (atual.source === 'youtube') { if (ytPronto) player.pauseVideo(); }
+        else if (spPronto) spCtrl.pause();
         break;
       case 'resume':
-        if (playerPronto && atual) {
-          if (carregamentoPendente) carregar(); else player.playVideo();
-        }
+        if (!atual) break;
+        if (carregamentoPendente) { carregar(); break; }
+        if (atual.source === 'youtube') { if (ytPronto) player.playVideo(); }
+        else if (spPronto) spCtrl.resume();
         break;
       case 'next':
         proximo();
         break;
       case 'prev':
-        if (playerPronto && atual) { player.seekTo(0, true); setTimeout(enviarEstado, 300); }
+        if (!atual) break;
+        if (atual.source === 'youtube') { if (ytPronto) player.seekTo(0, true); }
+        else if (spPronto) { spCtrl.seek(0); spUltimaPos = 0; spIgnorarAte = Date.now() + 1500; }
+        setTimeout(enviarEstado, 300);
         break;
       case 'volume': {
         var v = Math.round(Number(msg.value));
         if (!(v >= 0 && v <= 100)) break;
         volume = v;
         gravarLocal(CHAVE_VOLUME, String(v));
-        if (playerPronto) {
+        if (ytPronto) {
           try { player.setVolume(v); if (v > 0) player.unMute(); } catch (e) { /* ignorado */ }
         }
         enviarEstado();
@@ -365,14 +742,26 @@
       }
       case 'seek': {
         var delta = Number(msg.delta);
-        if (!playerPronto || !atual || !isFinite(delta)) break;
-        var pos = (player.getCurrentTime() || 0) + delta;
-        var dur = player.getDuration() || 0;
-        if (dur > 0) pos = Math.min(pos, Math.max(0, dur - 1));
-        player.seekTo(Math.max(0, pos), true);
+        if (!atual || !isFinite(delta)) break;
+        t = tempos();
+        var pos = t.pos + delta;
+        if (t.dur > 0) pos = Math.min(pos, Math.max(0, t.dur - 1));
+        pos = Math.max(0, pos);
+        if (atual.source === 'youtube') { if (ytPronto) player.seekTo(pos, true); }
+        else if (spPronto) {
+          spCtrl.seek(Math.round(pos));
+          spIgnorarAte = Date.now() + 1500;
+          spEstado.pos = Math.round(pos); spEstado.em = Date.now();
+        }
         setTimeout(enviarEstado, 300);
         break;
       }
+      case 'mode':
+        if (!atual || typeof msg.audio !== 'boolean') break;
+        atual.modo = msg.audio;
+        mostrarTela();
+        enviarEstado();
+        break;
       case 'remove': {
         var i = Number(msg.index);
         if (Number.isInteger(i) && i >= 0 && i < fila.length) fila.splice(i, 1);
@@ -493,7 +882,8 @@
     atual = null;
     tocando = false;
     carregamentoPendente = false;
-    if (playerPronto) { try { player.stopVideo(); } catch (e) { /* ignorado */ } }
+    pararYouTube();
+    pausarSpotify();
     $('overlay-ativar').hidden = true;
     $('overlay-bloqueado').hidden = false;
     mostrarTela();
@@ -521,8 +911,10 @@
     ativado = true;
     gravarSessao(CHAVE_ATIVADO, '1');
     $('overlay-ativar').hidden = true;
-    if (playerPronto && atual && !carregamentoPendente) {
-      try { player.playVideo(); } catch (e) { /* ignorado */ }
+    if (atual && !carregamentoPendente) {
+      if (atual.source === 'youtube' && ytPronto) { try { player.playVideo(); } catch (e) { /* ignorado */ } }
+      else if (atual.source === 'spotify' && spPronto) { try { spCtrl.resume(); } catch (e) { /* ignorado */ } }
+      else carregar();
     } else if (atual) {
       carregar();
     }
@@ -562,6 +954,7 @@
   atualizarTextos();
   mostrarTela();
   atualizarCanto();
+  if (!L) mostrarAviso('Não foi possível carregar o leitor de links. Recarregue a página.');
   if (typeof Peer !== 'function') {
     mostrarAviso('Não foi possível carregar a biblioteca de conexão. Verifique a internet e recarregue a página.');
   } else {

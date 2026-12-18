@@ -2,7 +2,10 @@
 (function () {
   'use strict';
 
+  var L = window.LinksTelao;
   var CHAVE_TV = 'telao.pareado';
+  var CHAVE_PENDENTE = 'telao.pendente';
+  var VALIDADE_PENDENTE = 15 * 60 * 1000;
   var ID_TELAO_RE = /^telao-[a-z0-9]{8}$/;
   var TIMEOUT_CONEXAO = 12000;
   var LIMITE_SILENCIO = 25000;
@@ -22,7 +25,36 @@
     return ID_TELAO_RE.test(s) ? s : null;
   }
 
-  function thumb(id) { return 'url("https://i.ytimg.com/vi/' + id + '/hqdefault.jpg")'; }
+  function thumb(item) {
+    var u = item && L.limparThumb(item.thumb);
+    return u ? 'url("' + u + '")' : 'none';
+  }
+
+  function gerarRef() {
+    var b = new Uint32Array(2);
+    crypto.getRandomValues(b);
+    return b[0].toString(36) + b[1].toString(36);
+  }
+
+  function classeOrigem(item) {
+    if (item.source === 'spotify') return 'tag-spotify';
+    return item.audio ? 'tag-ytmusic' : 'tag-youtube';
+  }
+
+  // Tags "Áudio" e origem (YouTube, YouTube Music, Spotify).
+  function preencherTags(el, item) {
+    el.textContent = '';
+    if (item.audio) {
+      var a = document.createElement('span');
+      a.className = 'tag tag-audio';
+      a.textContent = 'Áudio';
+      el.appendChild(a);
+    }
+    var o = document.createElement('span');
+    o.className = 'tag ' + classeOrigem(item);
+    o.textContent = L.origem(item);
+    el.appendChild(o);
+  }
 
   function formatarTempo(s) {
     s = Math.max(0, Math.floor(s || 0));
@@ -45,15 +77,44 @@
   var tvDaUrl = normalizarCodigo(params.get('tv'));
   if (tvDaUrl) gravarLocal(CHAVE_TV, tvDaUrl);
 
-  var compartilhado = null;
-  ['url', 'text', 'title'].some(function (k) {
-    compartilhado = extrairIdYouTube(params.get(k));
-    return !!compartilhado;
-  });
-  if (params.has('url') || params.has('text') || params.has('title')) {
-    if (!compartilhado) setTimeout(function () { toast('Não encontrei um vídeo do YouTube no que foi compartilhado', true); }, 300);
+  // Item compartilhado esperando para ir ao telão. Fica salvo para sobreviver ao pareamento
+  // (escanear o QR abre a página de novo).
+  var pendente = null;
+  var resolvendoCompartilhado = false;
+
+  function salvarPendente(item) {
+    try { localStorage.setItem(CHAVE_PENDENTE, JSON.stringify({ item: item, em: Date.now() })); } catch (e) { /* ignorado */ }
+  }
+  function apagarPendente() { apagarLocal(CHAVE_PENDENTE); }
+  function lerPendente() {
+    try {
+      var d = JSON.parse(lerLocal(CHAVE_PENDENTE) || 'null');
+      if (!d || Date.now() - d.em > VALIDADE_PENDENTE) { apagarPendente(); return null; }
+      return L.validarItem(d.item);
+    } catch (e) { return null; }
+  }
+
+  var compartilhouAgora = params.has('url') || params.has('text') || params.has('title');
+  if (compartilhouAgora) {
+    // O app pode mandar o link em qualquer um dos campos, junto com texto.
+    var textoCompartilhado = ['url', 'text', 'title'].map(function (k) { return params.get(k) || ''; }).join('\n');
     var limpa = location.pathname + (params.get('tv') ? '?tv=' + encodeURIComponent(params.get('tv')) : '');
     history.replaceState(null, '', limpa);
+    resolvendoCompartilhado = true;
+    L.resolver(textoCompartilhado)
+      .then(function (item) {
+        pendente = item;
+        salvarPendente(item);
+      })
+      .catch(function (err) {
+        setTimeout(function () { toast(err.message || L.MSG_NADA, true); }, 300);
+      })
+      .then(function () {
+        resolvendoCompartilhado = false;
+        processarPendente();
+      });
+  } else {
+    pendente = lerPendente();
   }
 
   // ---------- estado ----------
@@ -75,7 +136,7 @@
     $('tela-parear').hidden = false;
     $('tela-controle').hidden = true;
     $('pilula').hidden = true;
-    $('dica-parear-compartilhado').hidden = !compartilhado;
+    $('dica-parear-compartilhado').hidden = !(pendente || resolvendoCompartilhado);
     $('campo-codigo').value = '';
   }
 
@@ -111,13 +172,17 @@
   }
 
   function atualizarHabilitados() {
-    var temLink = !!extrairIdYouTube($('campo-link').value);
-    $('btn-tocar').disabled = !conectado || !temLink;
-    $('btn-fila').disabled = !conectado || !temLink;
-    var temAtual = conectado && estado && estado.current;
+    var temLink = !!L.analisar($('campo-link').value);
+    $('btn-tocar').disabled = !conectado || !temLink || enviandoLink;
+    $('btn-fila').disabled = !conectado || !temLink || enviandoLink;
+    var temAtual = !!(conectado && estado && estado.current);
     ['ctl-prev', 'ctl-menos10', 'ctl-play', 'ctl-mais10'].forEach(function (id) { $(id).disabled = !temAtual; });
     $('ctl-next').disabled = !temAtual;
-    $('volume').disabled = !conectado;
+    var semVolume = !!(estado && estado.current && estado.volumeControllable === false);
+    $('volume').disabled = !conectado || semVolume;
+    $('volume-valor').hidden = semVolume;
+    $('volume-nota').hidden = !semVolume;
+    $('modo-radio').disabled = !temAtual;
     $('btn-limpar').disabled = !conectado;
   }
 
@@ -278,7 +343,7 @@
       renderizar();
       if (aguardandoPrimeiroEstado) {
         aguardandoPrimeiroEstado = false;
-        tratarCompartilhado();
+        processarPendente();
       }
     } else if (msg.type === 'kicked') {
       expulso = true;
@@ -291,32 +356,37 @@
     }
   }
 
-  function tratarCompartilhado() {
-    if (!compartilhado) return;
-    if (estado && estado.current) {
-      $('dialogo-thumb').style.backgroundImage = thumb(compartilhado);
-      $('dialogo-video').textContent = 'Carregando título...';
-      buscarTituloLocal(compartilhado, function (t) { $('dialogo-video').textContent = t; });
-      $('dialogo-escolha').hidden = false;
+  // Compartilhar sem perguntar: nada tocando -> toca já; algo tocando -> entra na fila com "Tocar agora".
+  // Sem telão pareado, o item fica guardado até parear.
+  function processarPendente() {
+    if (!pendente) return;
+    if (!tvId) { mostrarParear(); return; }
+    if (!conectado || !estado || aguardandoPrimeiroEstado) return; // envia quando chegar o primeiro estado
+    var item = pendente;
+    pendente = null;
+    apagarPendente();
+    if (estado.current) {
+      var ref = gerarRef();
+      if (enviar({ type: 'queue', item: item, ref: ref })) mostrarAvisoFila(ref);
+      else { pendente = item; salvarPendente(item); }
     } else {
-      if (enviar({ type: 'play', id: compartilhado })) toast('Enviado para o telão');
-      compartilhado = null;
+      if (enviar({ type: 'play', item: item })) toast('Tocando no telão');
+      else { pendente = item; salvarPendente(item); }
     }
   }
 
-  function buscarTituloLocal(id, cb) {
-    fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id))
-      .then(function (r) { return r.json(); })
-      .then(function (d) { cb(d && d.title ? d.title : id); })
-      .catch(function () { cb(id); });
+  var timerAvisoFila = null;
+  var refAvisoFila = null;
+  function mostrarAvisoFila(ref) {
+    refAvisoFila = ref;
+    $('aviso-fila').classList.add('visivel');
+    clearTimeout(timerAvisoFila);
+    timerAvisoFila = setTimeout(esconderAvisoFila, 6000);
   }
-
-  function decidirCompartilhado(tipo) {
-    $('dialogo-escolha').hidden = true;
-    if (tipo && compartilhado) {
-      if (enviar({ type: tipo, id: compartilhado })) toast(tipo === 'play' ? 'Enviado para o telão' : 'Adicionado à fila');
-    }
-    compartilhado = null;
+  function esconderAvisoFila() {
+    clearTimeout(timerAvisoFila);
+    $('aviso-fila').classList.remove('visivel');
+    refAvisoFila = null;
   }
 
   // ---------- renderização ----------
@@ -329,9 +399,15 @@
     $('agora').hidden = !atual;
     $('agora-vazio').hidden = !!atual;
     $('progresso').hidden = !atual;
+    $('linha-radio').hidden = !atual;
     if (atual) {
-      $('agora-thumb').style.backgroundImage = thumb(atual.id);
-      $('agora-titulo').textContent = atual.title || atual.id;
+      $('agora-thumb').style.backgroundImage = thumb(atual);
+      $('agora-thumb').classList.toggle('quadrada', atual.source === 'spotify');
+      $('agora-titulo').textContent = atual.title || 'Carregando título...';
+      $('agora-artista').textContent = atual.artist || '';
+      $('agora-artista').hidden = !atual.artist;
+      preencherTags($('agora-meta'), atual);
+      $('modo-radio').checked = !!e.radio;
     }
     $('icone-play').hidden = !!e.playing;
     $('icone-pausa').hidden = !e.playing;
@@ -349,11 +425,18 @@
     fila.forEach(function (item, i) {
       var li = document.createElement('li');
       var t = document.createElement('div');
-      t.className = 'thumb';
-      t.style.backgroundImage = thumb(item.id);
+      t.className = 'thumb' + (item.source === 'spotify' ? ' quadrada' : '');
+      t.style.backgroundImage = thumb(item);
+      var info = document.createElement('div');
+      info.className = 'fila-info';
       var titulo = document.createElement('div');
       titulo.className = 'fila-titulo';
-      titulo.textContent = item.title || item.id;
+      titulo.textContent = item.title || 'Carregando título...';
+      var tags = document.createElement('div');
+      tags.className = 'fila-meta';
+      preencherTags(tags, item);
+      info.appendChild(titulo);
+      info.appendChild(tags);
       var rem = document.createElement('button');
       rem.className = 'btn-remover';
       rem.type = 'button';
@@ -361,7 +444,7 @@
       rem.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
       rem.addEventListener('click', function () { enviar({ type: 'remove', index: i }); });
       li.appendChild(t);
-      li.appendChild(titulo);
+      li.appendChild(info);
       li.appendChild(rem);
       lista.appendChild(li);
     });
@@ -387,14 +470,21 @@
   setInterval(atualizarProgresso, 500);
 
   // ---------- ações ----------
+  var enviandoLink = false;
   function enviarLink(tipo) {
-    var id = extrairIdYouTube($('campo-link').value);
-    if (!id) { toast('Não encontrei um vídeo do YouTube nesse link', true); return; }
-    if (enviar({ type: tipo, id: id })) {
-      toast(tipo === 'play' ? 'Enviado para o telão' : 'Adicionado à fila');
-      $('campo-link').value = '';
-      atualizarHabilitados();
-    }
+    var texto = $('campo-link').value;
+    if (!L.analisar(texto)) { toast(L.MSG_NADA, true); return; }
+    enviandoLink = true;
+    atualizarHabilitados();
+    L.resolver(texto)
+      .then(function (item) {
+        if (enviar({ type: tipo, item: item })) {
+          toast(tipo === 'play' ? 'Enviado para o telão' : 'Adicionado à fila');
+          if ($('campo-link').value === texto) $('campo-link').value = '';
+        }
+      })
+      .catch(function (err) { toast(err.message || L.MSG_NADA, true); })
+      .then(function () { enviandoLink = false; atualizarHabilitados(); });
   }
 
   $('campo-link').addEventListener('input', atualizarHabilitados);
@@ -413,7 +503,7 @@
       navigator.clipboard.readText().then(function (texto) {
         $('campo-link').value = texto || '';
         atualizarHabilitados();
-        if (!extrairIdYouTube(texto)) toast('A área de transferência não tem um link do YouTube', true);
+        if (!L.analisar(texto)) toast('A área de transferência não tem um link do YouTube, YouTube Music ou Spotify', true);
       }).catch(function () {
         toast('Não foi possível ler a área de transferência. Cole manualmente no campo.', true);
         $('campo-link').focus();
@@ -448,6 +538,16 @@
     setTimeout(function () { arrastandoVolume = false; }, 400);
   });
 
+  $('modo-radio').addEventListener('change', function () {
+    if (!enviar({ type: 'mode', audio: $('modo-radio').checked })) $('modo-radio').checked = !$('modo-radio').checked;
+  });
+
+  $('aviso-fila-tocar').addEventListener('click', function () {
+    var ref = refAvisoFila;
+    esconderAvisoFila();
+    if (ref && enviar({ type: 'jump', ref: ref })) toast('Tocando no telão');
+  });
+
   $('btn-limpar').addEventListener('click', function () { enviar({ type: 'clear' }); });
   $('btn-tentar').addEventListener('click', reconectarAgora);
   $('btn-retomar').addEventListener('click', function () { tentativa = 0; conectar(); });
@@ -475,10 +575,6 @@
     mostrarControle();
     conectar();
   });
-
-  $('dialogo-tocar').addEventListener('click', function () { decidirCompartilhado('play'); });
-  $('dialogo-fila').addEventListener('click', function () { decidirCompartilhado('queue'); });
-  $('dialogo-cancelar').addEventListener('click', function () { decidirCompartilhado(null); });
 
   // ---------- instalação (PWA) ----------
   var eventoInstalar = null;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Telão - Controle</title>
   <meta name="theme-color" content="#0b0d10">
-  <meta name="description" content="Controle remoto do Telão: envie vídeos do YouTube para a TV.">
+  <meta name="description" content="Controle remoto do Telão: envie vídeos e músicas do YouTube, YouTube Music e Spotify para a TV.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -133,15 +133,50 @@
     .parear h1 { font-size: 26px; letter-spacing: -.02em; margin: 24px 0 8px; }
     .parear p { color: var(--suave); margin: 0 0 20px; }
 
-    /* Diálogo de escolha */
-    .fundo {
-      position: fixed; inset: 0; z-index: 50; background: rgba(4,6,8,.75);
-      display: flex; align-items: flex-end; justify-content: center; padding: 16px;
+    /* Origem e tags */
+    .agora-meta, .fila-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; color: var(--suave); font-size: 13px; }
+    .agora-artista { color: var(--suave); font-size: 13px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tag {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; letter-spacing: .04em; border: 1px solid var(--borda); color: var(--suave); white-space: nowrap;
     }
-    .dialogo { width: 100%; max-width: 520px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 20px; padding: 20px; margin-bottom: env(safe-area-inset-bottom); }
-    .dialogo h3 { margin: 0 0 6px; font-size: 18px; }
-    .dialogo p { margin: 0 0 16px; color: var(--suave); font-size: 14px; }
-    .dialogo .agora { margin-bottom: 18px; }
+    .tag-audio { color: #f2c48b; border-color: rgba(242,184,75,.4); background: rgba(242,184,75,.08); }
+    .tag-spotify { color: #6fdc9a; border-color: rgba(60,207,142,.35); }
+    .tag-youtube { color: #ff9a9a; border-color: rgba(255,107,107,.35); }
+    .tag-ytmusic { color: #ffb0c8; border-color: rgba(255,120,160,.35); }
+    .fila-info { flex: 1; min-width: 0; }
+    .fila .thumb.quadrada, .thumb.quadrada { aspect-ratio: 1; width: 72px; }
+    .agora .thumb.quadrada { width: 84px; }
+
+    /* Chave "Modo rádio" */
+    .chave-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borda); }
+    .chave-linha .txt { font-size: 15px; font-weight: 500; }
+    .chave-linha .sub { color: var(--suave); font-size: 12px; }
+    .chave { position: relative; width: 52px; height: 32px; flex: none; }
+    .chave input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .chave span {
+      position: absolute; inset: 0; border-radius: 999px; background: var(--superficie-2); border: 1px solid var(--borda);
+      transition: background .15s; pointer-events: none;
+    }
+    .chave span::after {
+      content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%;
+      background: #cfd3d8; transition: transform .15s;
+    }
+    .chave input:checked + span { background: var(--acento); border-color: var(--acento); }
+    .chave input:checked + span::after { transform: translateX(20px); background: #fff; }
+    .chave input:focus-visible + span { outline: 2px solid #7aa7ff; outline-offset: 2px; }
+    .chave input:disabled + span { opacity: .4; }
+    .volume-nota { color: var(--suave); font-size: 13px; white-space: nowrap; }
+
+    /* Aviso "Adicionado à fila" com ação */
+    .aviso-fila {
+      position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 61;
+      transform: translate(-50%, 12px); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
+      display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px);
+      background: #222833; border: 1px solid #333a46; border-radius: 14px; padding: 8px 8px 8px 16px; font-size: 14px;
+    }
+    .aviso-fila.visivel { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .aviso-fila .btn { min-height: 40px; padding: 0 14px; font-size: 14px; }
 
     .toast {
       position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60;
@@ -168,7 +203,7 @@
         <input class="campo" id="campo-codigo" inputmode="text" autocapitalize="none" spellcheck="false" placeholder="telao-xxxxxxxx" aria-label="Código do telão">
         <button class="btn btn-primario mt" style="width:100%" type="submit">Conectar</button>
       </form>
-      <p class="dica" id="dica-parear-compartilhado" hidden>Recebemos o vídeo compartilhado. Conecte a um telão para tocar.</p>
+      <p class="dica" id="dica-parear-compartilhado" hidden>Recebemos o que você compartilhou. Conecte a um telão e ele começa a tocar.</p>
     </section>
 
     <!-- Controle -->
@@ -191,8 +226,8 @@
       </div>
 
       <div class="cartao">
-        <h2>Enviar vídeo</h2>
-        <textarea class="campo" id="campo-link" rows="2" placeholder="Cole aqui o link do YouTube" aria-label="Link do YouTube" spellcheck="false" autocapitalize="none"></textarea>
+        <h2>Enviar link</h2>
+        <textarea class="campo" id="campo-link" rows="2" placeholder="Cole um link do YouTube, YouTube Music ou Spotify" aria-label="Link do YouTube, YouTube Music ou Spotify" spellcheck="false" autocapitalize="none"></textarea>
         <div class="linha mt">
           <button class="btn" id="btn-colar" type="button" hidden>Colar</button>
           <button class="btn btn-primario" id="btn-tocar" type="button" disabled>Tocar agora</button>
@@ -204,7 +239,11 @@
         <h2>Tocando agora</h2>
         <div class="agora" id="agora" hidden>
           <div class="thumb" id="agora-thumb"></div>
-          <div class="agora-info"><div class="agora-titulo" id="agora-titulo"></div></div>
+          <div class="agora-info">
+            <div class="agora-titulo" id="agora-titulo"></div>
+            <div class="agora-artista" id="agora-artista" hidden></div>
+            <div class="agora-meta" id="agora-meta"></div>
+          </div>
         </div>
         <div class="vazio" id="agora-vazio">Nada tocando no momento.</div>
         <div class="progresso" id="progresso" hidden>
@@ -231,6 +270,15 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
           <input type="range" id="volume" min="0" max="100" step="1" value="80" aria-label="Volume">
           <span class="volume-valor" id="volume-valor">80</span>
+          <span class="volume-nota" id="volume-nota" hidden>volume pelo aparelho</span>
+        </div>
+
+        <div class="chave-linha" id="linha-radio" hidden>
+          <div>
+            <div class="txt" id="rotulo-radio">Modo rádio</div>
+            <div class="sub">Mostra o rádio no telão em vez do vídeo</div>
+          </div>
+          <label class="chave"><input type="checkbox" id="modo-radio" role="switch" aria-labelledby="rotulo-radio"><span></span></label>
         </div>
       </div>
 
@@ -243,7 +291,7 @@
         <div class="vazio" id="fila-vazia">A fila está vazia.</div>
       </div>
 
-      <p class="dica">Instale este controle (Adicionar à tela inicial) para compartilhar direto do app do YouTube.</p>
+      <p class="dica">Instale este controle (Adicionar à tela inicial) para compartilhar direto dos apps do YouTube, YouTube Music e Spotify (Android).</p>
       <div class="rodape">
         <button class="btn" id="btn-instalar" type="button" hidden>Instalar controle</button>
         <button class="btn-texto" id="btn-trocar" type="button">Trocar de telão</button>
@@ -252,26 +300,15 @@
     </section>
   </div>
 
-  <div class="fundo" id="dialogo-escolha" hidden>
-    <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo">
-      <h3 id="dialogo-titulo">Já tem um vídeo tocando</h3>
-      <p>O que fazer com o vídeo compartilhado?</p>
-      <div class="agora">
-        <div class="thumb" id="dialogo-thumb"></div>
-        <div class="agora-info"><div class="agora-titulo" id="dialogo-video"></div></div>
-      </div>
-      <div class="linha">
-        <button class="btn btn-primario" id="dialogo-tocar" type="button">Tocar agora</button>
-        <button class="btn" id="dialogo-fila" type="button">Adicionar à fila</button>
-      </div>
-      <button class="btn-texto mt" id="dialogo-cancelar" type="button" style="width:100%">Cancelar</button>
-    </div>
+  <div class="aviso-fila" id="aviso-fila" role="status" aria-live="polite">
+    <span>Adicionado à fila</span>
+    <button class="btn btn-primario" id="aviso-fila-tocar" type="button">Tocar agora</button>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="yt.js"></script>
+  <script src="links.js"></script>
   <script src="app-controle.js"></script>
 </body>
 </html>

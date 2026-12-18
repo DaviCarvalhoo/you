@@ -1,9 +1,9 @@
 /* Service worker simples do controle: network-first com cache de reserva. */
-var CACHE = 'telao-v1';
+var CACHE = 'telao-v2';
 var SHELL = [
   'controle.html',
   'app-controle.js',
-  'yt.js',
+  'links.js',
   'manifest.webmanifest',
   'icon.svg',
   'icon-192.png',
