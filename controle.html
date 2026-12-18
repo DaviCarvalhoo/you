@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Telão - Controle</title>
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="description" content="Controle remoto do Telão: envie vídeos do YouTube para a TV.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --superficie: #14171c;
+      --superficie-2: #1b1f26;
+      --borda: #262b34;
+      --texto: #e8eaed;
+      --suave: #9aa0a8;
+      --acento: #2563eb;
+      --acento-forte: #1d4fd0;
+      --ok: #3ccf8e;
+      --alerta: #f2b84b;
+      --erro: #ff6b6b;
+      --raio: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--bg); color: var(--texto); }
+    body {
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased; font-size: 16px; line-height: 1.45;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    [hidden] { display: none !important; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+    :focus-visible { outline: 2px solid #7aa7ff; outline-offset: 2px; }
+
+    .app { max-width: 560px; margin: 0 auto; padding: 16px 16px 40px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px 16px; }
+    .marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; }
+    .marca img { width: 28px; height: 28px; border-radius: 7px; }
+    .pilula {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500;
+      padding: 6px 12px; border-radius: 999px; background: var(--superficie); border: 1px solid var(--borda); white-space: nowrap;
+    }
+    .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--alerta); flex: none; }
+    .ponto.ok { background: var(--ok); }
+    .ponto.erro { background: var(--erro); }
+
+    .cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px; margin-bottom: 14px; }
+    .cartao h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--suave); margin: 0 0 12px; }
+    .titulo-linha { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .titulo-linha h2 { margin: 0; }
+
+    .campo {
+      width: 100%; background: var(--bg); border: 1px solid var(--borda); border-radius: 12px;
+      padding: 14px; font-size: 16px; outline: none; resize: none;
+    }
+    .campo:focus { border-color: var(--acento); }
+    .campo::placeholder { color: #6b717a; }
+
+    .linha { display: flex; gap: 10px; }
+    .linha > * { flex: 1; }
+    .mt { margin-top: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--borda);
+      background: var(--superficie-2); font-weight: 600; font-size: 15px; transition: background .15s, transform .1s;
+    }
+    .btn:active:not(:disabled) { transform: scale(.98); }
+    .btn-primario { background: var(--acento); border-color: var(--acento); color: #fff; }
+    .btn-primario:active:not(:disabled) { background: var(--acento-forte); }
+    .btn-texto { background: none; border: 0; color: var(--suave); font-size: 14px; font-weight: 500; padding: 6px 4px; min-height: 0; }
+    .btn-texto:active { color: var(--texto); }
+    .btn-perigo { color: var(--erro); }
+
+    .status-cartao { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .status-texto { font-size: 15px; }
+    .status-sub { color: var(--suave); font-size: 13px; }
+
+    .banner { border-color: rgba(242,184,75,.45); background: #1a1812; }
+    .banner p { margin: 0 0 12px; }
+
+    /* Agora tocando */
+    .agora { display: flex; gap: 14px; align-items: center; }
+    .thumb { width: 120px; aspect-ratio: 16/9; border-radius: 10px; background: var(--superficie-2) center/cover no-repeat; flex: none; }
+    .agora-info { min-width: 0; }
+    .agora-titulo { font-weight: 600; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .vazio { color: var(--suave); font-size: 15px; }
+    .progresso { margin-top: 14px; }
+    .barra { height: 4px; background: var(--superficie-2); border-radius: 2px; overflow: hidden; }
+    .barra > div { height: 100%; background: var(--acento); width: 0; }
+    .tempos { display: flex; justify-content: space-between; color: var(--suave); font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+    .controles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; align-items: center; }
+    .ctl {
+      height: 58px; border-radius: 14px; border: 1px solid var(--borda); background: var(--superficie-2);
+      display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--texto);
+    }
+    .ctl svg { width: 24px; height: 24px; }
+    .ctl-principal { height: 68px; background: var(--acento); border-color: var(--acento); color: #fff; }
+    .ctl-principal svg { width: 30px; height: 30px; }
+    .ctl:active:not(:disabled) { transform: scale(.96); }
+
+    .volume { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+    .volume svg { width: 22px; height: 22px; color: var(--suave); flex: none; }
+    .volume-valor { width: 34px; text-align: right; color: var(--suave); font-size: 13px; font-variant-numeric: tabular-nums; }
+    input[type=range] { flex: 1; accent-color: var(--acento); height: 32px; }
+
+    /* Fila */
+    .fila { list-style: none; margin: 0; padding: 0; }
+    .fila li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--borda); }
+    .fila li:first-child { border-top: 0; padding-top: 0; }
+    .fila .thumb { width: 72px; border-radius: 8px; }
+    .fila-titulo { flex: 1; min-width: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .btn-remover { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--borda); background: none; color: var(--suave); display: grid; place-items: center; flex: none; }
+    .btn-remover svg { width: 18px; height: 18px; }
+
+    .dica { color: var(--suave); font-size: 13px; text-align: center; margin: 22px 8px 8px; }
+    .rodape { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 8px; }
+    .rodape .codigo { color: var(--suave); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+    /* Parear */
+    .parear h1 { font-size: 26px; letter-spacing: -.02em; margin: 24px 0 8px; }
+    .parear p { color: var(--suave); margin: 0 0 20px; }
+
+    /* Diálogo de escolha */
+    .fundo {
+      position: fixed; inset: 0; z-index: 50; background: rgba(4,6,8,.75);
+      display: flex; align-items: flex-end; justify-content: center; padding: 16px;
+    }
+    .dialogo { width: 100%; max-width: 520px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 20px; padding: 20px; margin-bottom: env(safe-area-inset-bottom); }
+    .dialogo h3 { margin: 0 0 6px; font-size: 18px; }
+    .dialogo p { margin: 0 0 16px; color: var(--suave); font-size: 14px; }
+    .dialogo .agora { margin-bottom: 18px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60;
+      transform: translate(-50%, 12px); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
+      background: #222833; border: 1px solid #333a46; border-radius: 12px; padding: 12px 16px; font-size: 14px;
+      max-width: calc(100vw - 32px); text-align: center;
+    }
+    .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+    .toast.erro { border-color: rgba(255,107,107,.5); background: #2a1c1f; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="marca"><img src="icon.svg" alt="">Telão</div>
+      <span class="pilula" id="pilula" hidden><span class="ponto" id="pilula-ponto"></span><span id="pilula-texto">Conectando</span></span>
+    </header>
+
+    <!-- Parear -->
+    <section class="parear" id="tela-parear" hidden>
+      <h1>Conectar a um telão</h1>
+      <p>Escaneie o QR code do telão com a câmera do celular, ou digite o código que aparece na tela.</p>
+      <form id="form-parear" autocomplete="off">
+        <input class="campo" id="campo-codigo" inputmode="text" autocapitalize="none" spellcheck="false" placeholder="telao-xxxxxxxx" aria-label="Código do telão">
+        <button class="btn btn-primario mt" style="width:100%" type="submit">Conectar</button>
+      </form>
+      <p class="dica" id="dica-parear-compartilhado" hidden>Recebemos o vídeo compartilhado. Conecte a um telão para tocar.</p>
+    </section>
+
+    <!-- Controle -->
+    <section id="tela-controle" hidden>
+      <div class="cartao status-cartao" id="cartao-status" hidden>
+        <div>
+          <div class="status-texto" id="status-texto">Telão offline</div>
+          <div class="status-sub" id="status-sub"></div>
+        </div>
+        <button class="btn" id="btn-tentar" type="button">Tentar de novo</button>
+      </div>
+
+      <div class="cartao banner" id="banner-expulso" hidden>
+        <p>Outro aparelho assumiu o controle.</p>
+        <button class="btn" id="btn-retomar" type="button" style="width:100%">Retomar controle</button>
+      </div>
+
+      <div class="cartao banner" id="banner-ativar" hidden>
+        <p>O telão precisa ser ativado. Clique em "Ativar telão" na tela da TV ou do computador.</p>
+      </div>
+
+      <div class="cartao">
+        <h2>Enviar vídeo</h2>
+        <textarea class="campo" id="campo-link" rows="2" placeholder="Cole aqui o link do YouTube" aria-label="Link do YouTube" spellcheck="false" autocapitalize="none"></textarea>
+        <div class="linha mt">
+          <button class="btn" id="btn-colar" type="button" hidden>Colar</button>
+          <button class="btn btn-primario" id="btn-tocar" type="button" disabled>Tocar agora</button>
+          <button class="btn" id="btn-fila" type="button" disabled>Adicionar à fila</button>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <h2>Tocando agora</h2>
+        <div class="agora" id="agora" hidden>
+          <div class="thumb" id="agora-thumb"></div>
+          <div class="agora-info"><div class="agora-titulo" id="agora-titulo"></div></div>
+        </div>
+        <div class="vazio" id="agora-vazio">Nada tocando no momento.</div>
+        <div class="progresso" id="progresso" hidden>
+          <div class="barra"><div id="barra"></div></div>
+          <div class="tempos"><span id="tempo-pos">0:00</span><span id="tempo-dur">0:00</span></div>
+        </div>
+
+        <div class="controles">
+          <button class="ctl" id="ctl-prev" type="button" aria-label="Voltar ao começo">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM19 6.2v11.6a.9.9 0 0 1-1.38.76L9.4 13a1.2 1.2 0 0 1 0-2l8.22-5.56A.9.9 0 0 1 19 6.2z"/></svg>
+          </button>
+          <button class="ctl" id="ctl-menos10" type="button" aria-label="Voltar 10 segundos">-10s</button>
+          <button class="ctl ctl-principal" id="ctl-play" type="button" aria-label="Tocar ou pausar">
+            <svg id="icone-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5z"/></svg>
+            <svg id="icone-pausa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          </button>
+          <button class="ctl" id="ctl-mais10" type="button" aria-label="Avançar 10 segundos">+10s</button>
+          <button class="ctl" id="ctl-next" type="button" aria-label="Próximo vídeo">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM5 6.2v11.6a.9.9 0 0 0 1.38.76L14.6 13a1.2 1.2 0 0 0 0-2L6.38 5.44A.9.9 0 0 0 5 6.2z"/></svg>
+          </button>
+        </div>
+
+        <div class="volume">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <input type="range" id="volume" min="0" max="100" step="1" value="80" aria-label="Volume">
+          <span class="volume-valor" id="volume-valor">80</span>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <div class="titulo-linha">
+          <h2 id="fila-titulo">Fila</h2>
+          <button class="btn-texto btn-perigo" id="btn-limpar" type="button" hidden>Limpar fila</button>
+        </div>
+        <ul class="fila" id="fila"></ul>
+        <div class="vazio" id="fila-vazia">A fila está vazia.</div>
+      </div>
+
+      <p class="dica">Instale este controle (Adicionar à tela inicial) para compartilhar direto do app do YouTube.</p>
+      <div class="rodape">
+        <button class="btn" id="btn-instalar" type="button" hidden>Instalar controle</button>
+        <button class="btn-texto" id="btn-trocar" type="button">Trocar de telão</button>
+        <span class="codigo" id="rodape-codigo"></span>
+      </div>
+    </section>
+  </div>
+
+  <div class="fundo" id="dialogo-escolha" hidden>
+    <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo">
+      <h3 id="dialogo-titulo">Já tem um vídeo tocando</h3>
+      <p>O que fazer com o vídeo compartilhado?</p>
+      <div class="agora">
+        <div class="thumb" id="dialogo-thumb"></div>
+        <div class="agora-info"><div class="agora-titulo" id="dialogo-video"></div></div>
+      </div>
+      <div class="linha">
+        <button class="btn btn-primario" id="dialogo-tocar" type="button">Tocar agora</button>
+        <button class="btn" id="dialogo-fila" type="button">Adicionar à fila</button>
+      </div>
+      <button class="btn-texto mt" id="dialogo-cancelar" type="button" style="width:100%">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="yt.js"></script>
+  <script src="app-controle.js"></script>
+</body>
+</html>

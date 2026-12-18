@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telão</title>
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --superficie: #14171c;
+      --borda: #252a33;
+      --texto: #e8eaed;
+      --suave: #9aa0a8;
+      --acento: #2563eb;
+      --acento-forte: #1d4fd0;
+      --ok: #3ccf8e;
+      --alerta: #f2b84b;
+      --erro: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; background: var(--bg); color: var(--texto);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden; -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; cursor: pointer; }
+    [hidden] { display: none !important; }
+
+    /* Tela inicial */
+    .inicio {
+      position: fixed; inset: 0; display: grid; place-items: center; padding: 4vh 5vw;
+      background: radial-gradient(1200px 700px at 20% 10%, #141b28 0%, var(--bg) 60%);
+    }
+    .inicio-grade {
+      display: grid; grid-template-columns: auto minmax(280px, 520px); gap: clamp(32px, 6vw, 96px);
+      align-items: center; max-width: 1200px; width: 100%;
+    }
+    .qr-card {
+      background: #fff; border-radius: 20px; padding: clamp(14px, 2vh, 24px);
+      width: min(62vh, 44vw); aspect-ratio: 1; box-shadow: 0 24px 60px rgba(0,0,0,.45);
+    }
+    .qr-card svg { width: 100%; height: 100%; display: block; }
+    .marca { font-size: 15px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); margin-bottom: 14px; }
+    h1 { font-size: clamp(28px, 3.4vw, 48px); line-height: 1.1; margin: 0 0 16px; font-weight: 700; letter-spacing: -.02em; }
+    .instrucao { color: var(--suave); font-size: clamp(15px, 1.4vw, 19px); line-height: 1.55; margin: 0 0 28px; }
+    .instrucao strong { color: var(--texto); font-weight: 600; word-break: break-all; }
+    .codigo-rotulo { font-size: 13px; color: var(--suave); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 6px; }
+    .codigo {
+      font-size: clamp(30px, 3.6vw, 52px); font-weight: 700; letter-spacing: .04em;
+      font-variant-numeric: tabular-nums; margin-bottom: 32px; user-select: all;
+    }
+    .btn-ativar {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: var(--acento); color: #fff; border: 0; border-radius: 14px;
+      padding: 18px 30px; font-size: clamp(18px, 1.6vw, 22px); font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0,0,0,.35); transition: background .15s, transform .15s;
+    }
+    .btn-ativar:hover { background: var(--acento-forte); }
+    .btn-ativar:active { transform: scale(.98); }
+    .btn-ativar.chamando { animation: pulsar 1.6s ease-in-out infinite; }
+    @keyframes pulsar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    @media (prefers-reduced-motion: reduce) { .btn-ativar.chamando { animation: none; outline: 3px solid #fff; outline-offset: 3px; } }
+    .ativar-dica { color: var(--suave); font-size: 14px; margin: 12px 0 0; }
+    .ativado-ok { display: inline-flex; align-items: center; gap: 10px; color: var(--ok); font-weight: 500; font-size: 17px; }
+    .rodape-inicio { position: fixed; left: 24px; bottom: 20px; display: flex; gap: 8px; }
+    .btn-discreto {
+      background: transparent; color: var(--suave); border: 1px solid var(--borda);
+      border-radius: 10px; padding: 8px 14px; font-size: 13px;
+    }
+    .btn-discreto:hover { color: var(--texto); border-color: #39404b; }
+
+    @media (max-aspect-ratio: 1/1) {
+      .inicio-grade { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+      .qr-card { width: min(70vw, 46vh); }
+    }
+
+    /* Player */
+    .player-wrap { position: fixed; inset: 0; background: #000; }
+    .player-wrap iframe, #player { position: absolute; inset: 0; width: 100vw; height: 100vh; border: 0; }
+
+    /* Canto de status */
+    .canto {
+      position: fixed; top: 16px; right: 16px; z-index: 20;
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(20,23,28,.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--borda); border-radius: 999px; padding: 8px 14px; font-size: 13px;
+      transition: opacity .4s;
+    }
+    .canto.apagado { opacity: 0; pointer-events: none; }
+    .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--alerta); flex: none; }
+    .ponto.ok { background: var(--ok); }
+    .ponto.erro { background: var(--erro); }
+    .canto-codigo { color: var(--suave); font-variant-numeric: tabular-nums; }
+    .canto-sep { width: 1px; height: 14px; background: var(--borda); }
+    .canto button { background: none; border: 0; color: var(--suave); padding: 0; font-size: 13px; }
+    .canto button:hover { color: var(--texto); }
+
+    /* Overlays */
+    .overlay {
+      position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px;
+      background: rgba(6,8,10,.88); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); text-align: center;
+    }
+    .overlay-caixa { max-width: 560px; }
+    .overlay h2 { font-size: clamp(24px, 2.6vw, 34px); margin: 0 0 12px; font-weight: 700; letter-spacing: -.01em; }
+    .overlay p { color: var(--suave); font-size: 17px; line-height: 1.5; margin: 0 0 28px; }
+
+    .aviso {
+      position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 20px); z-index: 40;
+      background: #2a1c1f; border: 1px solid rgba(255,107,107,.5);
+      border-radius: 12px; padding: 14px 20px; font-size: 16px; max-width: 90vw;
+      opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
+    }
+    .aviso.visivel { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <main id="inicio" class="inicio">
+    <div class="inicio-grade">
+      <div class="qr-card" id="qr" aria-label="QR code para conectar o controle"></div>
+      <div>
+        <div class="marca">Telão</div>
+        <h1>Use o celular como controle remoto</h1>
+        <p class="instrucao">
+          Aponte a câmera do celular para o QR code e envie vídeos do YouTube para esta tela.
+          Se preferir, abra <strong id="url-controle"></strong> e digite o código abaixo.
+        </p>
+        <div class="codigo-rotulo">Código do telão</div>
+        <div class="codigo" id="codigo">...</div>
+
+        <div id="bloco-ativar">
+          <button class="btn-ativar" id="btn-ativar" type="button">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5z"/></svg>
+            Ativar telão
+          </button>
+          <p class="ativar-dica" id="ativar-dica">Clique uma vez para permitir que os vídeos toquem com som.</p>
+        </div>
+        <div class="ativado-ok" id="ativado-ok" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          Telão ativado. Pronto para receber vídeos.
+        </div>
+      </div>
+    </div>
+    <div class="rodape-inicio">
+      <button class="btn-discreto" id="btn-novo-codigo" type="button">Gerar novo código</button>
+      <button class="btn-discreto" id="btn-tela-cheia" type="button">Tela cheia (F)</button>
+    </div>
+  </main>
+
+  <div class="player-wrap" id="player-wrap" hidden>
+    <div id="player"></div>
+  </div>
+
+  <div class="canto" id="canto">
+    <span class="ponto" id="canto-ponto"></span>
+    <span id="canto-status">Conectando ao servidor</span>
+    <span class="canto-sep"></span>
+    <span class="canto-codigo" id="canto-codigo"></span>
+  </div>
+
+  <div class="overlay" id="overlay-ativar" hidden>
+    <div class="overlay-caixa">
+      <h2>Clique para começar</h2>
+      <p>O navegador bloqueou a reprodução com som. Clique no botão abaixo para liberar o telão.</p>
+      <button class="btn-ativar" id="btn-ativar-overlay" type="button">Ativar telão</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-bloqueado" hidden>
+    <div class="overlay-caixa">
+      <h2>Este telão já está aberto em outra aba</h2>
+      <p>Para evitar que dois telões toquem ao mesmo tempo, esta aba ficou parada. Feche a outra aba e tente de novo, ou gere um novo código para usar esta como um telão diferente.</p>
+      <button class="btn-ativar" id="btn-bloqueado-tentar" type="button">Tentar de novo</button>
+      <div style="margin-top:16px"><button class="btn-discreto" id="btn-bloqueado-novo" type="button">Gerar novo código</button></div>
+    </div>
+  </div>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="yt.js"></script>
+  <script src="app-tv.js"></script>
+</body>
+</html>
