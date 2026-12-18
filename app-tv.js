@@ -810,7 +810,21 @@
     }
   }
 
+  // Várias abas do mesmo telão no mesmo navegador: a mais nova assume e as antigas param.
+  var canalAbas = null;
+  try { canalAbas = new BroadcastChannel('telao-abas'); } catch (e) { canalAbas = null; }
+  if (canalAbas) {
+    canalAbas.onmessage = function (e) {
+      var d = e.data || {};
+      if (d.tipo === 'assumir' && d.id === meuId && !bloqueado) bloquear();
+    };
+  }
+  function avisarOutrasAbas() {
+    if (canalAbas) { try { canalAbas.postMessage({ tipo: 'assumir', id: meuId }); } catch (e) { /* ignorado */ } }
+  }
+
   function iniciarPeer() {
+    avisarOutrasAbas();
     if (peer) {
       var velho = peer;
       peer = null;
@@ -847,7 +861,7 @@
       if (err && err.type === 'unavailable-id') {
         tentativasId++;
         servidorOk = false;
-        if (tentativasId <= 2) {
+        if (tentativasId <= 5) {
           // Pode ser só a aba anterior desta mesma tela ainda sendo liberada após recarregar.
           aguardandoId = true;
           atualizarCanto();
