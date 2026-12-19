@@ -62,7 +62,12 @@
   var aguardandoId = false;     // esperando para tentar o ID de novo
   var tentativasId = 0;
 
-  var ativado = lerSessao(CHAVE_ATIVADO) === '1';
+  // ?auto=1 (atalho do Chrome com autoplay liberado): telão já ativado desde o início.
+  try { if (new URLSearchParams(location.search).get('auto') === '1') gravarSessao('telao.auto', '1'); } catch (e) { /* ignorado */ }
+  var modoAuto = lerSessao('telao.auto') === '1';
+  if (modoAuto) document.body.classList.add('modo-auto');
+  var ativado = modoAuto || lerSessao(CHAVE_ATIVADO) === '1';
+  var modoCinema = false;
   var atual = null;             // item da fila + { ref, modo: null|true|false }
   var fila = [];                // itens
   var tocando = false;
@@ -278,7 +283,7 @@
       duration: Math.round(t.dur * 10) / 10,
       queue: fila.map(function (item) { var p = publico(item); p.origin = L.origem(item); return p; }),
       activated: ativado,
-      fullscreen: emTelaCheia()
+      fullscreen: emTelaCheia() || modoCinema
     };
   }
 
@@ -929,6 +934,11 @@
     ativado = true;
     gravarSessao(CHAVE_ATIVADO, '1');
     $('overlay-ativar').hidden = true;
+    try {
+      var elFs = document.documentElement;
+      var fnFs = elFs.requestFullscreen || elFs.webkitRequestFullscreen;
+      if (fnFs && !emTelaCheia()) { var rFs = fnFs.call(elFs); if (rFs && rFs.catch) rFs.catch(function () { /* silencioso */ }); }
+    } catch (e) { /* silencioso */ }
     if (atual && !carregamentoPendente) {
       if (atual.source === 'youtube' && ytPronto) { try { player.playVideo(); } catch (e) { /* ignorado */ } }
       else if (atual.source === 'spotify' && spPronto) { try { spCtrl.resume(); } catch (e) { /* ignorado */ } }
@@ -955,7 +965,16 @@
     $('tc-texto').textContent = cheia ? 'Sair da tela cheia' : 'Tela cheia';
     $('tc-icone-entrar').toggleAttribute('hidden', cheia);
     $('tc-icone-sair').toggleAttribute('hidden', !cheia);
-    if (cheia) esconderBotaoCentro();
+    if (cheia) {
+      esconderBotaoCentro();
+      if (modoCinema) { modoCinema = false; document.body.classList.remove('modo-cinema'); }
+    }
+    enviarEstado();
+  }
+
+  function definirCinema(ligado) {
+    modoCinema = ligado;
+    document.body.classList.toggle('modo-cinema', ligado);
     enviarEstado();
   }
 
@@ -970,14 +989,15 @@
       }
       return;
     }
+    if (modoCinema) { definirCinema(false); return; }
     var el = doc.documentElement;
     var fn = el.requestFullscreen || el.webkitRequestFullscreen;
     var falhou = function () {
       if (doControle !== true) return;
+      definirCinema(true);
       $('btn-tela-cheia-centro').hidden = false;
       clearTimeout(timerCentro);
-      timerCentro = setTimeout(esconderBotaoCentro, 10000);
-      enviar({ type: 'error', message: 'O navegador exige um clique na tela do telão para entrar em tela cheia' });
+      timerCentro = setTimeout(esconderBotaoCentro, 4000);
     };
     if (!fn) { falhou(); return; }
     try {

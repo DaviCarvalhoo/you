@@ -111,6 +111,18 @@
     }
     body.modo-radio #sp-caixa.ativo { border-radius: 12px; background: transparent; }
 
+    /* Modo cinema (tela cheia recusada): conteúdo ocupa 100% da janela */
+    body.modo-auto .tc-flutuante { display: none !important; }
+    body.modo-cinema { margin: 0; overflow: hidden; }
+    body.modo-cinema .canto, body.modo-cinema .tc-flutuante, body.modo-cinema .moldura-player,
+    body.modo-cinema .moldura-legenda { display: none !important; }
+    body.modo-cinema .player-caixa.ativo {
+      position: fixed !important; left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important;
+      width: 100vw !important; height: 100vh !important; transform: none !important;
+      border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; z-index: 50 !important;
+    }
+    body.modo-cinema .tc-centro { z-index: 60; }
+
     /* ---------- Modo rádio: cenário ---------- */
     .radio-cena {
       position: fixed; inset: 0; overflow: hidden; z-index: 1; background: #d8c8ae;
@@ -803,7 +815,7 @@
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script src="links.js?v=8"></script>
-  <script src="app-tv.js?v=8"></script>
+  <script src="links.js?v=9"></script>
+  <script src="app-tv.js?v=9"></script>
 </body>
 </html>
