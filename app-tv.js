@@ -277,7 +277,8 @@
       position: Math.round(t.pos * 10) / 10,
       duration: Math.round(t.dur * 10) / 10,
       queue: fila.map(function (item) { var p = publico(item); p.origin = L.origem(item); return p; }),
-      activated: ativado
+      activated: ativado,
+      fullscreen: emTelaCheia()
     };
   }
 
@@ -772,6 +773,9 @@
         fila = [];
         enviarEstado();
         break;
+      case 'fullscreen':
+        alternarTelaCheia(true);
+        break;
       case 'getState':
         enviarEstado();
         break;
@@ -936,24 +940,68 @@
     enviarEstado();
   }
 
-  function alternarTelaCheia() {
+  function emTelaCheia() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  var timerCentro = null;
+  function esconderBotaoCentro() {
+    clearTimeout(timerCentro);
+    $('btn-tela-cheia-centro').hidden = true;
+  }
+
+  function atualizarBotaoTelaCheia() {
+    var cheia = emTelaCheia();
+    $('tc-texto').textContent = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+    $('tc-icone-entrar').toggleAttribute('hidden', cheia);
+    $('tc-icone-sair').toggleAttribute('hidden', !cheia);
+    if (cheia) esconderBotaoCentro();
+    enviarEstado();
+  }
+
+  // doControle: pedido vindo do celular, sem clique na tela do telão; o navegador pode recusar a entrada.
+  function alternarTelaCheia(doControle) {
     var doc = document;
-    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
-      (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc);
-    } else {
-      var el = doc.documentElement;
-      var fn = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (fn) {
-        var r = fn.call(el);
-        if (r && r.catch) r.catch(function () { /* recusado */ });
+    if (emTelaCheia()) {
+      var sair = doc.exitFullscreen || doc.webkitExitFullscreen;
+      if (sair) {
+        var rs = sair.call(doc);
+        if (rs && rs.catch) rs.catch(function () { /* ignorado */ });
       }
+      return;
     }
+    var el = doc.documentElement;
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    var falhou = function () {
+      if (doControle !== true) return;
+      $('btn-tela-cheia-centro').hidden = false;
+      clearTimeout(timerCentro);
+      timerCentro = setTimeout(esconderBotaoCentro, 10000);
+      enviar({ type: 'error', message: 'O navegador exige um clique na tela do telão para entrar em tela cheia' });
+    };
+    if (!fn) { falhou(); return; }
+    try {
+      var r = fn.call(el);
+      if (r && r.catch) r.catch(falhou);
+    } catch (e) { falhou(); }
+  }
+
+  // Botão flutuante: aparece com mouse/toque e some após 3 s parado.
+  var timerBotaoTc = null;
+  function mostrarBotaoTelaCheia() {
+    var b = $('btn-tela-cheia');
+    b.classList.add('visivel');
+    clearTimeout(timerBotaoTc);
+    timerBotaoTc = setTimeout(function () { b.classList.remove('visivel'); }, 3000);
   }
 
   $('btn-ativar').addEventListener('click', ativar);
   $('btn-ativar-overlay').addEventListener('click', ativar);
   $('btn-novo-codigo').addEventListener('click', novoCodigo);
-  $('btn-tela-cheia').addEventListener('click', alternarTelaCheia);
+  $('btn-tela-cheia').addEventListener('click', function () { alternarTelaCheia(); });
+  $('btn-tela-cheia-centro').addEventListener('click', function () { esconderBotaoCentro(); alternarTelaCheia(); });
+  document.addEventListener('fullscreenchange', atualizarBotaoTelaCheia);
+  document.addEventListener('webkitfullscreenchange', atualizarBotaoTelaCheia);
   $('btn-bloqueado-tentar').addEventListener('click', desbloquear);
   $('btn-bloqueado-novo').addEventListener('click', novoCodigo);
 
@@ -961,8 +1009,14 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); alternarTelaCheia(); }
   });
-  document.addEventListener('dblclick', alternarTelaCheia);
+  document.addEventListener('dblclick', function (e) {
+    if (e.target.closest && e.target.closest('button')) return;
+    alternarTelaCheia();
+  });
   document.addEventListener('mousemove', atualizarCantoVisibilidade);
+  ['mousemove', 'pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, mostrarBotaoTelaCheia, { passive: true });
+  });
 
   // ---------- início ----------
   atualizarTextos();

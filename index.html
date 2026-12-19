@@ -568,6 +568,27 @@
       opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
     }
     .aviso.visivel { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Botão flutuante de tela cheia (todos os modos) */
+    .tc-flutuante {
+      position: fixed; right: 20px; bottom: 20px; z-index: 35;
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(20,23,28,.88); color: var(--texto); border: 1px solid rgba(255,255,255,.22);
+      border-radius: 14px; padding: 14px 20px; font-size: 17px; font-weight: 600;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 24px rgba(0,0,0,.45);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: opacity .4s ease, transform .4s ease, background .2s;
+    }
+    .tc-flutuante.visivel, .tc-flutuante:focus-visible { opacity: 1; transform: none; pointer-events: auto; }
+    .tc-flutuante:hover { background: var(--acento); border-color: var(--acento); }
+    .tc-flutuante svg { width: 22px; height: 22px; flex: none; }
+    .tc-centro {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 36;
+      background: var(--acento); color: #fff; border: 0; border-radius: 20px;
+      padding: 26px 44px; font-size: clamp(22px, 3vw, 36px); font-weight: 700;
+      box-shadow: 0 10px 50px rgba(0,0,0,.6);
+    }
+    .tc-centro:hover { background: var(--acento-forte); }
   </style>
 </head>
 <body>
@@ -599,7 +620,6 @@
     </div>
     <div class="rodape-inicio">
       <button class="btn-discreto" id="btn-novo-codigo" type="button">Gerar novo código</button>
-      <button class="btn-discreto" id="btn-tela-cheia" type="button">Tela cheia (F)</button>
     </div>
   </main>
 
@@ -772,11 +792,18 @@
     </div>
   </div>
 
+  <button class="tc-flutuante" id="btn-tela-cheia" type="button">
+    <svg id="tc-icone-entrar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <svg id="tc-icone-sair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+    <span id="tc-texto">Tela cheia</span>
+  </button>
+  <button class="tc-centro" id="btn-tela-cheia-centro" type="button" hidden>Clique para tela cheia</button>
+
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script src="links.js?v=7"></script>
-  <script src="app-tv.js?v=7"></script>
+  <script src="links.js?v=8"></script>
+  <script src="app-tv.js?v=8"></script>
 </body>
 </html>

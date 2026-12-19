@@ -184,6 +184,7 @@
     $('volume-nota').hidden = !semVolume;
     $('modo-radio').disabled = !temAtual;
     $('btn-limpar').disabled = !conectado;
+    $('btn-tela-cheia').disabled = !conectado;
   }
 
   // ---------- conexão ----------
@@ -409,6 +410,10 @@
       preencherTags($('agora-meta'), atual);
       $('modo-radio').checked = !!e.radio;
     }
+    var cheia = !!e.fullscreen;
+    $('tc-texto').textContent = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+    $('tc-icone-entrar').toggleAttribute('hidden', cheia);
+    $('tc-icone-sair').toggleAttribute('hidden', !cheia);
     $('icone-play').toggleAttribute('hidden', !!e.playing);
     $('icone-pausa').toggleAttribute('hidden', !e.playing);
     $('ctl-play').setAttribute('aria-label', e.playing ? 'Pausar' : 'Tocar');
@@ -514,6 +519,7 @@
   $('ctl-play').addEventListener('click', function () {
     enviar({ type: estado && estado.playing ? 'pause' : 'resume' });
   });
+  $('btn-tela-cheia').addEventListener('click', function () { enviar({ type: 'fullscreen' }); });
   $('ctl-prev').addEventListener('click', function () { enviar({ type: 'prev' }); });
   $('ctl-next').addEventListener('click', function () { enviar({ type: 'next' }); });
   $('ctl-menos10').addEventListener('click', function () { enviar({ type: 'seek', delta: -10 }); });

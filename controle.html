@@ -247,6 +247,11 @@
           </div>
         </div>
         <div class="vazio" id="agora-vazio">Nada tocando no momento.</div>
+        <button class="btn" id="btn-tela-cheia" type="button" style="width:100%;margin-top:12px" disabled>
+          <svg id="tc-icone-entrar" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <svg id="tc-icone-sair" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+          <span id="tc-texto">Tela cheia</span>
+        </button>
         <div class="progresso" id="progresso" hidden>
           <div class="barra"><div id="barra"></div></div>
           <div class="tempos"><span id="tempo-pos">0:00</span><span id="tempo-dur">0:00</span></div>
@@ -309,7 +314,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="links.js?v=7"></script>
-  <script src="app-controle.js?v=7"></script>
+  <script src="links.js?v=8"></script>
+  <script src="app-controle.js?v=8"></script>
 </body>
 </html>
